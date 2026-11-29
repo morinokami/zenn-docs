@@ -194,7 +194,7 @@ export function createPagesAssetTags(options: { dev: boolean }) {
 
 1. 遷移先のページのページオブジェクトだけを JSON で取得する
 2. 必要なコンポーネントを読み込む
-3. React により画面を描き替える
+3. React により画面を描画し直す
 4. [`history.pushState()`](https://developer.mozilla.org/en-US/docs/Web/API/History_API) によりアドレスバーの URL を変更する
 
 では、ページオブジェクトはどの URL から取得すればよいでしょうか。Void は、ページと同じ URL からページオブジェクトを返します。そこで chibivoid でも同じく、たとえば `/users` に `X-ChibivoidPages: true` というヘッダーを付けてリクエストを送ると、`/users` のページオブジェクトが JSON で返されるようにします。ヘッダーがない場合は、これまで通り HTML を返します。最初のアクセスからクライアント遷移までの流れを図にすると、次のようになります:
@@ -210,7 +210,7 @@ sequenceDiagram
   Note over B,W: Link をクリック
   B->>W: GET /users（X-ChibivoidPages: true）
   W-->>B: JSON（ページオブジェクト）
-  B->>B: コンポーネントを読み込んで描き替え、pushState()
+  B->>B: コンポーネントを読み込んで描画し直し、pushState()
 ```
 
 このしくみを実装するために、`pages/protocol.ts` を変更します:
@@ -380,10 +380,10 @@ export function createRouter(options: {
 1. `X-ChibivoidPages: true` ヘッダーを付けて `fetch()` によりリクエストを送る
 2. レスポンスを待っている間に別の `visit()` が始まっていた場合は、このレスポンスを捨てる。これにより、レスポンスが届く前に次のリンクがクリックされた場合は、古いほうの結果で画面が上書きされることはない
 3. レスポンスに `X-ChibivoidPages: true` ヘッダーが付いていない場合は、404 のレスポンスや API ルートのレスポンスなど、ページ以外のものが返ってきたと判断する。この場合は、レスポンスの URL を `location.href` に代入して、通常の画面遷移に切り替える
-4. `onPage(page)` を呼び出して、画面の描き替えをアダプターに任せる
+4. `onPage(page)` を呼び出して、画面の再描画をアダプターに任せる
 5. `history.pushState()` によりアドレスバーの URL を変更し、ページの先頭までスクロールする。ただし、遷移先の URL が今の URL と同じ場合は、履歴を増やさないように `history.replaceState()` を使う
 
-また、ブラウザの「戻る」、「進む」ボタンが押されると、`popstate` イベントが発生します。この時点でアドレスバーの URL はすでに変わっているため、ルーターはその URL のページオブジェクトを取得し直して画面を描き替えます。その際は `visit()` に `{ history: false }` を渡して、履歴を操作しないようにしています。
+また、ブラウザの「戻る」、「進む」ボタンが押されると、`popstate` イベントが発生します。この時点でアドレスバーの URL はすでに変わっているため、ルーターはその URL のページオブジェクトを取得し直して画面を再描画します。その際は `visit()` に `{ history: false }` を渡して、履歴を操作しないようにしています。
 
 ナビゲーションエンジンはフレームワークに依存しないため、アダプターから使うことができるように `chibivoid/pages-client` として公開します:
 
@@ -414,7 +414,7 @@ export function createRouter(options: {
  
 +/**
 + * サーバーで描画した HTML には、@vitejs/plugin-react が通常 index.html に差し込む
-+ * 「React Refresh（HMR）の準備コード」が入らない。そのため開発中は自分で差し込む。
++ * 「React Refresh（HMR）のプリアンブル」が入らない。そのため開発中は自分で差し込む。
 + */
 +const REACT_REFRESH_PREAMBLE = `<script type="module">
 +import RefreshRuntime from "/@react-refresh";
@@ -480,11 +480,11 @@ startReactPages({ components, layoutTree });
 
 サーバーとブラウザで同じ対応表を使うため、ブラウザ側でも同じ `componentId` からサーバーと同じコンポーネントを読み込むことができます。最後に呼び出している `startReactPages()` については、この節の後半で説明します。
 
-#### 2. React Refresh の準備コード
+#### 2. React Refresh のプリアンブル
 
-`@vitejs/plugin-react` は、開発中にコンポーネントの状態を保ったまま変更したコンポーネントを差し替える React Fast Refresh を提供しています。React Fast Refresh を使うには、ページの最初に小さな準備コード（preamble）を実行しておく必要があります。通常は `@vitejs/plugin-react` が、`index.html` を変換するための `transformIndexHtml` フックにより、この準備コードを自動で差し込みます。しかし、chibivoid の HTML は Worker が作成しているため、Vite による `index.html` の変換を経由しません。そこで、開発中に限り準備コードをレンダラーに渡して `<head>` に入れるようにしています。
+`@vitejs/plugin-react` は、開発中にコンポーネントの状態を保ったまま変更したコンポーネントを差し替える React Fast Refresh を提供しています。React Fast Refresh を使うには、ページの最初にプリアンブル（preamble）と呼ばれる小さなコードを実行しておく必要があります。通常は `@vitejs/plugin-react` が、`index.html` を変換するための `transformIndexHtml` フックにより、このプリアンブルを自動で差し込みます。しかし、chibivoid の HTML は Worker が作成しているため、Vite による `index.html` の変換を経由しません。そこで、開発中に限りプリアンブルをレンダラーに渡して `<head>` に入れるようにしています。
 
-準備コードがない場合は、ブラウザのコンソールに `@vitejs/plugin-react can't detect preamble. Something is wrong.` というエラーが表示され、ページが正しく動きません。
+プリアンブルがない場合は、ブラウザのコンソールに `@vitejs/plugin-react can't detect preamble. Something is wrong.` というエラーが表示され、ページが正しく動きません。
 
 #### 3. クライアント側の依存の事前バンドル
 
@@ -564,7 +564,7 @@ startReactPages({ components, layoutTree });
 ```
 <!-- /diff -->
 
-また、サーバーでページを HTML に描画する `runtime/pages-server.tsx` を変更し、`PageView` に `router={null}` を渡すとともに、準備コードを `<head>` に入れるようにします:
+また、サーバーでページを HTML に描画する `runtime/pages-server.tsx` を変更し、`PageView` に `router={null}` を渡すとともに、プリアンブルを `<head>` に入れるようにします:
 
 <!-- diff: code/how-void-works/ch08/packages/react/src/runtime/pages-server.tsx code/how-void-works/ch09/packages/react/src/runtime/pages-server.tsx -->
 ```diff tsx:packages/react/src/runtime/pages-server.tsx
@@ -756,7 +756,7 @@ RefreshRuntime.injectIntoGlobalHook(window);
 </html>
 ```
 
-`<head>` には React Refresh の準備コードと Vite のクライアントが、`<body>` の最後にはブラウザ用のエントリが、それぞれ入っていることがわかります。
+`<head>` には React Refresh のプリアンブルと Vite のクライアントが、`<body>` の最後にはブラウザ用のエントリが、それぞれ入っていることがわかります。
 
 ### ハイドレーションとクライアント遷移を確かめる
 
@@ -789,7 +789,7 @@ HTML ではなく、`/users` のページオブジェクトが JSON で返され
 ## まとめ
 
 - サーバーが描画した HTML をハイドレーションするには、サーバーと同じコンポーネントと同じ props が必要。props は HTML に埋め込んだページオブジェクトから、コンポーネントはサーバーと共通の対応表から得る
-- 開発中の HTML には、`/@vite/client` と `/@id/__x00__virtual:chibivoid-pages-client` を入れる。React の場合は、さらに React Refresh の準備コードも入れる
+- 開発中の HTML には、`/@vite/client` と `/@id/__x00__virtual:chibivoid-pages-client` を入れる。React の場合は、さらに React Refresh のプリアンブルも入れる
 - 同じ URL へのリクエストに対して、`X-ChibivoidPages: true` ヘッダーがある場合はページオブジェクト（JSON）を、ない場合は HTML を返す。キャッシュが両者を区別できるように、`Vary: X-ChibivoidPages` ヘッダーを付ける
 - ナビゲーションエンジン（`fetch()`、履歴の操作、スクロール）はコアに、描画（`hydrateRoot()`、遷移先のページの描画）はアダプターに置く
 - `Link` は普通の `<a>` として動き、JavaScript が動いている場合にだけクリックをインターセプトする
@@ -806,4 +806,4 @@ HTML ではなく、`/users` のページオブジェクトが JSON で返され
 
 React のアダプターのブラウザ側の処理は、`packages/react/src/runtime/pages-client.ts` の `startReactPages()` に実装されています。`hydrateRoot()` によりハイドレーションを始める点は chibivoid と同じですが、`export const ssr = false` を指定したページでは、サーバーで描画しないため `createRoot()` を使います。また、chibivoid の `flushSync()` の代わりに、React の `startTransition()` と Suspense を組み合わせて遷移中も前の画面を表示し続けるようにしています。
 
-React Refresh の準備コードは、`packages/react/src/plugin-pages.ts` の `REACT_REFRESH_PREAMBLE` に chibivoid とほぼ同じ内容で定義されています。そのコメントにも、「SSR HTML bypasses transformIndexHtml」と、この章で説明した理由が書かれています。また、同じファイルの `config` には、chibivoid よりも細かい `optimizeDeps` の設定が、それぞれの理由を説明するコメントとともに記述されています。
+React Refresh のプリアンブルは、`packages/react/src/plugin-pages.ts` の `REACT_REFRESH_PREAMBLE` に chibivoid とほぼ同じ内容で定義されています。そのコメントにも、「SSR HTML bypasses transformIndexHtml」と、この章で説明した理由が書かれています。また、同じファイルの `config` には、chibivoid よりも細かい `optimizeDeps` の設定が、それぞれの理由を説明するコメントとともに記述されています。

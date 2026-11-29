@@ -53,7 +53,7 @@ type WorkerEnv = Record<string, unknown>;
 /**
  * Hono アプリケーションを Workers の `fetch` ハンドラーに変換する。
  * リクエストの処理全体を withRuntimeEnv で包むことで、
- * `chibivoid/kv` などがどこからでも今のリクエストの env を読むことができるようになる。
+ * `chibivoid/kv` などがどこからでも処理中のリクエストの env を読むことができるようになる。
  */
 export function createWorkerFetch(app: Hono) {
   return (request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> => {

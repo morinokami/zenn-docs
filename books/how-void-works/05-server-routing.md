@@ -595,7 +595,7 @@ export function routingPlugin(root: string): Plugin {
         return RESOLVED_VIRTUAL_ROUTES_ID;
       }
       // `import { defineHandler } from "chibivoid"` は Vite プラグイン本体（index.ts）を指す。
-      // そのまま Worker にバンドルすると vite や wrangler まで引き込んでしまうため、
+      // そのまま Worker にバンドルすると vite や wrangler まで含まれてしまうため、
       // サーバー側の環境では軽量な runtime/handler.ts に差し替える。
       if (id === "chibivoid" && this.environment.config.consumer === "server") {
         return HANDLER_PATH;
@@ -636,13 +636,13 @@ export function routingPlugin(root: string): Plugin {
 
 #### 何が問題なのか
 
-`chibivoid` の `exports` の `"."` は `src/index.ts`、つまり Vite のプラグイン本体です。`index.ts` は `@cloudflare/vite-plugin` をインポートしており、その先には Wrangler やファイルシステムを使うコードが大量につながっています。そのため、何もしなければ、`defineHandler()` を使いたいだけにもかかわらず、Vite や Wrangler といったプラグインの依存まで Worker のバンドルに引き込まれてしまいます。これらは Node.js で動かすためのコードであり、Worker の中で動かすことはできません。
+`chibivoid` の `exports` の `"."` は `src/index.ts`、つまり Vite のプラグイン本体です。`index.ts` は `@cloudflare/vite-plugin` をインポートしており、その先には Wrangler やファイルシステムを使うコードが大量につながっています。そのため、何もしなければ、`defineHandler()` を使いたいだけにもかかわらず、Vite や Wrangler といったプラグインの依存まで Worker のバンドルに含まれてしまいます。これらは Node.js で動かすためのコードであり、Worker の中で動かすことはできません。
 
 #### どのように解決しているのか
 
 `resolveId` では、サーバー側の環境（`consumer` が `"server"`）において `chibivoid` がインポートされた場合に、軽量な `runtime/handler.ts` に差し替えています。この後の「`index.ts` から再エクスポートする」で追加するように、`index.ts` は `defineHandler()` を `runtime/handler.ts` から再エクスポートするだけであるため、差し替えても利用者のコードは同じように動きます。これにより、ビルド結果に Vite や Wrangler のコードが含まれることはなくなります。
 
-この差し替えは、Void の `packages/void/AGENTS.md`（AI エージェントやコントリビューター向けの設計メモ）でも、重要な設計判断（Key Design Decisions）の 1 つ「Import redirection」として説明されています。これがないと、ルートのファイルからプラグイン全体（`vite` や `@cloudflare/vite-plugin` など）が Worker のバンドルに引き込まれてしまう、という内容です。
+この差し替えは、Void の `packages/void/AGENTS.md`（AI エージェントやコントリビューター向けの設計メモ）でも、重要な設計判断（Key Design Decisions）の 1 つ「Import redirection」として説明されています。これがないと、ルートのファイルからプラグイン全体（`vite` や `@cloudflare/vite-plugin` など）が Worker のバンドルに含まれてしまう、という内容です。
 
 #### 差し替えを支える Vite のしくみ
 

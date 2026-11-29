@@ -8,7 +8,7 @@ export type KVClient = {
   delete(key: string): Promise<void>;
 };
 
-/** 呼ばれるたびに「今のリクエストの」KV バインディングを取り出す */
+/** 呼ばれるたびに「処理中のリクエストの」KV バインディングを取り出す */
 function namespace(): KVNamespaceLike {
   return requireRuntimeBinding<KVNamespaceLike>("KV");
 }

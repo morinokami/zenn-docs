@@ -49,7 +49,7 @@ export function routingPlugin(root: string): Plugin {
         return RESOLVED_VIRTUAL_ROUTES_ID;
       }
       // `import { defineHandler } from "chibivoid"` は Vite プラグイン本体（index.ts）を指す。
-      // そのまま Worker にバンドルすると vite や wrangler まで引き込んでしまうため、
+      // そのまま Worker にバンドルすると vite や wrangler まで含まれてしまうため、
       // サーバー側の環境では軽量な runtime/handler.ts に差し替える。
       if (id === "chibivoid" && this.environment.config.consumer === "server") {
         return HANDLER_PATH;

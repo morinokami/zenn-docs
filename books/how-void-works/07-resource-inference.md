@@ -12,7 +12,7 @@ Void の公式ドキュメント「[What is Void?](https://void.cloud/guide/)」
 
 - ソースコードを解析して、必要なバインディングを推論する
 - 推論結果から Worker の設定（`kv_namespaces`）を組み立てる
-- `AsyncLocalStorage` を使って、どこからでも「今のリクエストの `env`」を読むことができるようにする
+- `AsyncLocalStorage` を使って、どこからでも「処理中のリクエストの `env`」を読むことができるようにする
 - `import { kv } from "chibivoid/kv"` により KV を使うことができるようにする
 
 ## 解決すべき 2 つの問題
@@ -23,9 +23,9 @@ Void の公式ドキュメント「[What is Void?](https://void.cloud/guide/)」
 
 第 3 章の「Cloudflare Workers とは何か」で見たように、Worker のバインディングは設定で宣言するものであり、実行中に増やすことはできません。開発中も、Miniflare は起動時の設定に従って KV を用意します。つまり、アプリケーションのコードを動かす前に、「このアプリケーションは KV を使う」ということを知っておく必要があります。
 
-### 問題 2: `kv` は、今のリクエストの `env` を見つけられない（Worker 側）
+### 問題 2: `kv` は、処理中のリクエストの `env` を見つけられない（Worker 側）
 
-KV のバインディングは、Worker の `fetch(request, env, ctx)` が呼ばれる際に、`env.KV` として渡されます。一方、`import { kv } from "chibivoid/kv"` の `kv` は、モジュールのトップレベルで作成された 1 つのオブジェクトです。では、`kv.get("key")` が呼ばれた際に、`kv` はどのようにして今のリクエストの `env.KV` を見つければよいのでしょうか。
+KV のバインディングは、Worker の `fetch(request, env, ctx)` が呼ばれる際に、`env.KV` として渡されます。一方、`import { kv } from "chibivoid/kv"` の `kv` は、モジュールのトップレベルで作成された 1 つのオブジェクトです。では、`kv.get("key")` が呼ばれた際に、`kv` はどのようにして処理中のリクエストの `env.KV` を見つければよいのでしょうか。
 
 それでは、この 2 つの問題を順に解決していきましょう。
 
@@ -230,7 +230,7 @@ export const GET = defineHandler(async (c) => {
 });
 ```
 
-これでも動くには動きますが、データベースやストレージを使うすべての関数に `env` を渡していくのは手間がかかります。そこで chibivoid 側で、今のリクエストの `env` をどこからでも取り出すことができるようにします。その方法としては、次の 2 つの案が考えられます。
+これでも動くには動きますが、データベースやストレージを使うすべての関数に `env` を渡していくのは手間がかかります。そこで chibivoid 側で、処理中のリクエストの `env` をどこからでも取り出すことができるようにします。その方法としては、次の 2 つの案が考えられます。
 
 ### 案 A: グローバル変数に保存する
 
@@ -261,13 +261,13 @@ storage.run(envA, async () => {
 });
 ```
 
-`storage.run(値, 関数)` の中で実行された処理は、その先で `await` をまたいだ場合でも、`storage.getStore()` により同じ値を取り出すことができます。並行して実行されている別の `storage.run()` の値と混ざることはありません。よって、リクエストごとに `storage.run()` を呼べば、「今のリクエストの `env`」をどこからでも安全に読むことができます。Void はこの方法を採用しており、chibivoid でもこの方法を使います。
+`storage.run(値, 関数)` の中で実行された処理は、その先で `await` をまたいだ場合でも、`storage.getStore()` により同じ値を取り出すことができます。並行して実行されている別の `storage.run()` の値と混ざることはありません。よって、リクエストごとに `storage.run()` を呼べば、「処理中のリクエストの `env`」をどこからでも安全に読むことができます。Void はこの方法を採用しており、chibivoid でもこの方法を使います。
 
 `AsyncLocalStorage` は、Node.js と同じく `node:async_hooks` からインポートします。第 3 章の「Cloudflare Workers とは何か」で触れたように、chibivoid の `compatibility_date`（`2026-10-01`）では `nodejs_compat` がデフォルトで有効になっているため、Workers でもこのモジュールを使うことができます。
 
 ### `runtime/env.ts`: リクエストごとの `env` を保存する
 
-それでは、`AsyncLocalStorage` を使って、今のリクエストの `env` を保存しておく `runtime/env.ts` を作成しましょう:
+それでは、`AsyncLocalStorage` を使って、処理中のリクエストの `env` を保存しておく `runtime/env.ts` を作成しましょう:
 
 <!-- file: code/how-void-works/ch07/packages/chibivoid/src/runtime/env.ts -->
 ```ts:packages/chibivoid/src/runtime/env.ts
@@ -308,7 +308,7 @@ export function requireRuntimeBinding<T>(name: string): T {
 このファイルは、次の 3 つの関数をエクスポートしています:
 
 - `withRuntimeEnv(env, fn)`: `env` を保存した状態で `fn` を実行する
-- `getRuntimeEnv()`: 今のリクエストの `env` を返す。リクエストの外（`middleware/` のファイルのトップレベルなど）で呼ばれた場合はエラーにする
+- `getRuntimeEnv()`: 処理中のリクエストの `env` を返す。リクエストの外（`middleware/` のファイルのトップレベルなど）で呼ばれた場合はエラーにする
 - `requireRuntimeBinding(name)`: `env` から指定された名前のバインディングを取り出す。見つからない場合は、わかりやすいエラーにする
 
 ### リクエストの処理全体を `withRuntimeEnv()` で包む
@@ -332,7 +332,7 @@ export function requireRuntimeBinding<T>(name: string): T {
 +/**
 + * Hono アプリケーションを Workers の `fetch` ハンドラーに変換する。
 + * リクエストの処理全体を withRuntimeEnv で包むことで、
-+ * `chibivoid/kv` などがどこからでも今のリクエストの env を読むことができるようになる。
++ * `chibivoid/kv` などがどこからでも処理中のリクエストの env を読むことができるようになる。
 + */
  export function createWorkerFetch(app: Hono) {
    return (request: Request, env: WorkerEnv, ctx: ExecutionContext): Promise<Response> => {
@@ -343,7 +343,7 @@ export function requireRuntimeBinding<T>(name: string): T {
 ```
 <!-- /diff -->
 
-これにより、ミドルウェアやルートのハンドラー、そしてそれらから呼ばれる関数のすべてが、今のリクエストの `env` を読むことができるようになります。
+これにより、ミドルウェアやルートのハンドラー、そしてそれらから呼ばれる関数のすべてが、処理中のリクエストの `env` を読むことができるようになります。
 
 ### `runtime/kv.ts`: KV クライアント
 
@@ -361,7 +361,7 @@ export type KVClient = {
   delete(key: string): Promise<void>;
 };
 
-/** 呼ばれるたびに「今のリクエストの」KV バインディングを取り出す */
+/** 呼ばれるたびに「処理中のリクエストの」KV バインディングを取り出す */
 function namespace(): KVNamespaceLike {
   return requireRuntimeBinding<KVNamespaceLike>("KV");
 }
@@ -386,7 +386,7 @@ export const kv: KVClient = {
 ```
 <!-- /file -->
 
-ここでは、`namespace()` が、呼ばれるたびに `requireRuntimeBinding("KV")` により今のリクエストのバインディングを取り出している点に注目してください。`kv` オブジェクト自体はモジュールのトップレベルで 1 つだけ作成されますが、KV のバインディングは `fetch` が呼ばれる際に `env` として渡されるものであるため、`kv` の中には保持しておきません。
+ここでは、`namespace()` が、呼ばれるたびに `requireRuntimeBinding("KV")` により処理中のリクエストのバインディングを取り出している点に注目してください。`kv` オブジェクト自体はモジュールのトップレベルで 1 つだけ作成されますが、KV のバインディングは `fetch` が呼ばれる際に `env` として渡されるものであるため、`kv` の中には保持しておきません。
 
 また、`kv` は値を JSON にして保存し、取り出す際に JSON から元に戻しています。KV に保存できるのは文字列やバイト列であり、オブジェクトをそのまま保存することはできません。しかし、JSON にしておけば、数値やオブジェクトもそのまま扱うことができます。Void の `void/kv` も、値を JSON で保存します。
 
@@ -516,7 +516,7 @@ node -e 'console.log(require("./playground/dist/chibivoid_worker/wrangler.json")
 - Worker のバインディングは起動前に決まっている必要があるため、ソースコードを実行せずに解析して、必要なリソースを推論する
 - 推論では、インポート文と、`env.KV` のような AST 上のアクセスの両方を調べる
 - 推論結果から `kv_namespaces` などの設定を組み立てて、Cloudflare のプラグインに渡す。ローカルの開発では、ID は仮の値（`local`）で問題ない
-- `AsyncLocalStorage` にリクエストごとの `env` を保存しておくと、モジュールのトップレベルで作成した `kv` のようなオブジェクトからでも、今のリクエストのバインディングを安全に使うことができる
+- `AsyncLocalStorage` にリクエストごとの `env` を保存しておくと、モジュールのトップレベルで作成した `kv` のようなオブジェクトからでも、処理中のリクエストのバインディングを安全に使うことができる
 
 ## Void の実装
 

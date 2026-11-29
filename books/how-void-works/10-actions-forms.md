@@ -38,10 +38,10 @@ action は、ページの URL への `POST`、`PUT`、`PATCH`、`DELETE` リク�
 flowchart TB
   F["form 要素（method=post）"]
   F -- "JavaScript なし<br/>ブラウザが普通に送信" --> A1["POST /users"] --> H["HTML を返す<br/>（ブラウザがページを表示）"]
-  F -- "JavaScript あり<br/>Form が送信をインターセプト" --> A2["fetch() で POST /users<br/>X-ChibivoidPages: true"] --> J["ページオブジェクトを返す<br/>（React が画面を描き替える）"]
+  F -- "JavaScript あり<br/>Form が送信をインターセプト" --> A2["fetch() で POST /users<br/>X-ChibivoidPages: true"] --> J["ページオブジェクトを返す<br/>（React が画面を描画し直す）"]
 ```
 
-JavaScript が無効な場合でも、JavaScript の読み込みが終わる前でも、フォームは普通の HTML のフォームとして動きます。一方、JavaScript が動いている場合は、「アダプター: `Form` と `useErrors()`」で作成する `Form` コンポーネントが送信をインターセプトして、画面の必要な部分だけを描き替えます。このように、フォームも第 9 章の「アダプター: ブラウザで React を動かす」の `Link` と同じくプログレッシブエンハンスメントの考え方により作成します。
+JavaScript が無効な場合でも、JavaScript の読み込みが終わる前でも、フォームは普通の HTML のフォームとして動きます。一方、JavaScript が動いている場合は、「アダプター: `Form` と `useErrors()`」で作成する `Form` コンポーネントが送信をインターセプトして、画面の必要な部分だけを描画し直します。このように、フォームも第 9 章の「アダプター: ブラウザで React を動かす」の `Link` と同じくプログレッシブエンハンスメントの考え方により作成します。
 
 ## コア: `ValidationError`
 
@@ -194,7 +194,7 @@ throw new ValidationError({ name: "名前を入力してください" });
 2. action を実行する。action が `Response` を返した場合は、その `Response` をそのまま返す。action が `ValidationError` を投げた場合は、フィールドごとのエラー（`error.errors`）を `errors` に入れて処理を続ける。それ以外の例外はそのまま投げ直す
 3. loader をもう一度実行し、`errors` を入れたページオブジェクトを第 9 章の「コア: 同じ URL から HTML と JSON を返し分ける」で作成した `respondWithPage()` により返す。loader が `Response` を返した場合は、その `Response` をそのまま返す
 
-action を実行した後に loader を実行し直している点に注目してください。たとえば、ユーザーを追加した後であれば、loader が返す一覧には追加したユーザーが含まれています。そのため、クライアント側は返ってきたページオブジェクトにより画面を描き替えるだけで、最新の状態を表示することができます。
+action を実行した後に loader を実行し直している点に注目してください。たとえば、ユーザーを追加した後であれば、loader が返す一覧には追加したユーザーが含まれています。そのため、クライアント側は返ってきたページオブジェクトにより画面を描画し直すだけで、最新の状態を表示することができます。
 
 ### CSRF を防ぐ
 

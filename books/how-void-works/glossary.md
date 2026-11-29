@@ -16,7 +16,7 @@ title: "用語集"
 | 環境（environment） | Environment API で扱う実行環境の単位。ブラウザ用の `client` や Worker 用の `chibivoid_worker` などがあり、それぞれがモジュールグラフやビルドの出力先をもつ | [第 2 章](/morinokami/books/how-void-works/viewer/02-vite-basics)・[第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers) |
 | モジュールランナー（module runner） | ブラウザ以外の環境で、開発サーバーから変換済みのモジュールを取ってきて評価する部品。Cloudflare の Vite プラグインでは workerd の中で動く | [第 2 章](/morinokami/books/how-void-works/viewer/02-vite-basics)・[第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers)・[第 6 章](/morinokami/books/how-void-works/viewer/06-dev-server) |
 | Cloudflare Workers | Cloudflare のサーバーレス実行環境 | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers) |
-| バインディング（binding） | Worker から KV や D1 などのリソースを使うための接続口。`env.KV` のように受け取る | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers)・[第 7 章](/morinokami/books/how-void-works/viewer/07-resource-inference) |
+| バインディング（binding） | Worker から KV や D1 などのリソースを使うためのしくみ。`env.KV` のように受け取る | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers)・[第 7 章](/morinokami/books/how-void-works/viewer/07-resource-inference) |
 | KV | Cloudflare のキー・バリュー型ストレージ | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers)・[第 7 章](/morinokami/books/how-void-works/viewer/07-resource-inference) |
 | workerd | Workers のランタイム（実行エンジン） | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers) |
 | Miniflare/Wrangler | Workers をローカルで動かすシミュレーター/Workers の公式 CLI | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers) |
@@ -37,7 +37,7 @@ title: "用語集"
 | 幽霊型（phantom type） | 型の上にだけ存在するプロパティに型の情報をもたせるテクニック。`defineHandler()` が返す関数の `__output` がこれにあたる | [第 8 章](/morinokami/books/how-void-works/viewer/08-pages-ssr)・[第 11 章](/morinokami/books/how-void-works/viewer/11-type-safety) |
 | ハイドレーション（hydration） | サーバーが描画した HTML をブラウザ側で React などが引き継いで、クリックなどの操作に反応するようにすること | [第 9 章](/morinokami/books/how-void-works/viewer/09-hydration-navigation) |
 | クライアント遷移（client-side navigation） | リンクのクリックなどをインターセプトし、遷移先のページオブジェクトを JSON で取得して、ページ全体を読み込み直さずに画面を切り替えること | [第 9 章](/morinokami/books/how-void-works/viewer/09-hydration-navigation)・[第 10 章](/morinokami/books/how-void-works/viewer/10-actions-forms) |
-| ナビゲーションエンジン（navigation engine） | ブラウザでページオブジェクトを取得し、履歴の操作やスクロールをおこなう、フレームワークに依存しない部分。画面の描き替えはアダプターに任せる。chibivoid ではコアの `pages/client.ts` に実装する | [第 9 章](/morinokami/books/how-void-works/viewer/09-hydration-navigation)・[第 10 章](/morinokami/books/how-void-works/viewer/10-actions-forms) |
+| ナビゲーションエンジン（navigation engine） | ブラウザでページオブジェクトを取得し、履歴の操作やスクロールをおこなう、フレームワークに依存しない部分。画面の再描画はアダプターに任せる。chibivoid ではコアの `pages/client.ts` に実装する | [第 9 章](/morinokami/books/how-void-works/viewer/09-hydration-navigation)・[第 10 章](/morinokami/books/how-void-works/viewer/10-actions-forms) |
 | React Fast Refresh | 開発中にコンポーネントの状態を保ったまま、変更したコンポーネントを差し替えるしくみ。`@vitejs/plugin-react` が提供する | [第 9 章](/morinokami/books/how-void-works/viewer/09-hydration-navigation) |
 | プログレッシブエンハンスメント（progressive enhancement） | まず JavaScript がなくても動くものを作り、JavaScript が動く場合にはより快適に使うことができるようにする考え方 | [第 9 章](/morinokami/books/how-void-works/viewer/09-hydration-navigation)・[第 10 章](/morinokami/books/how-void-works/viewer/10-actions-forms) |
 | CSRF（Cross-Site Request Forgery） | 別のサイトから勝手にフォームを送信させる攻撃。chibivoid はページの action へのリクエストで `Origin` ヘッダー（または `Sec-Fetch-Site` ヘッダー）を確かめて防ぐ | [第 10 章](/morinokami/books/how-void-works/viewer/10-actions-forms) |

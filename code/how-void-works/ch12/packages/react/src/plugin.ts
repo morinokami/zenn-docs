@@ -6,7 +6,7 @@ import { normalizePath, type PluginOption, type UserConfig } from "vite";
 
 /**
  * サーバーで描画した HTML には、@vitejs/plugin-react が通常 index.html に差し込む
- * 「React Refresh（HMR）の準備コード」が入らない。そのため開発中は自分で差し込む。
+ * 「React Refresh（HMR）のプリアンブル」が入らない。そのため開発中は自分で差し込む。
  */
 const REACT_REFRESH_PREAMBLE = `<script type="module">
 import RefreshRuntime from "/@react-refresh";
