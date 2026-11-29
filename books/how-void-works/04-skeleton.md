@@ -204,7 +204,7 @@ export function createWorkerFetch(app: Hono) {
 /**
  * `.chibivoid/entry.ts`（Worker のエントリ）のソースコードを生成する。
  * 仮想モジュール `virtual:chibivoid-routes` がエクスポートする Hono アプリケーションを、
- * Workers の `fetch` ハンドラーとして公開するだけの薄いファイル。
+ * Workers の `fetch` ハンドラーとして公開するだけのファイル。
  */
 export function compileWorkerEntry(): string {
   return `// chibivoid が自動生成したファイルです。編集しないでください。
