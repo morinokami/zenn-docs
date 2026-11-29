@@ -313,7 +313,7 @@ export function writeFileIfChanged(path: string, content: string): void {
 
 ### `runtime/fetch.ts`: 型付き `fetch()`
 
-いよいよ、型付き `fetch()` を `runtime/fetch.ts` に作成します。実行時の処理は単純で、パスにパラメータの値を埋め込んで `globalThis.fetch()` を呼び出し、レスポンスの本文を返すだけです。工夫のほとんどは、型の部分にあります:
+いよいよ、型付き `fetch()` を `runtime/fetch.ts` に作成します。実行時の処理は単純で、パスにパラメータの値を埋め込んで `globalThis.fetch()` を呼び出し、レスポンスの本文を返すだけです。工夫しているのは、主に型の部分です:
 
 <!-- file: code/how-void-works/ch11/packages/chibivoid/src/runtime/fetch.ts -->
 ```ts:packages/chibivoid/src/runtime/fetch.ts

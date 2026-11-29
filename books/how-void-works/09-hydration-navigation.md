@@ -334,7 +334,7 @@ export function createRouter(options: {
     const { history: updateHistory = true } = visitOptions;
     const visitId = ++latestVisit;
 
-    // 「HTML ではなくページオブジェクト（JSON）をください」という合図のヘッダー
+    // 「HTML ではなくページオブジェクト（JSON）をください」と伝えるヘッダー
     const response = await fetch(url, {
       headers: { "X-ChibivoidPages": "true", Accept: "application/json" },
     });

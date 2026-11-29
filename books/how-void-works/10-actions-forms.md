@@ -316,7 +316,7 @@ Hono の `app.on()` は、`app.on(メソッドの配列, パス, ハンドラー
 +    const { method = "GET", body, history: updateHistory = true } = visitOptions;
      const visitId = ++latestVisit;
  
-     // 「HTML ではなくページオブジェクト（JSON）をください」という合図のヘッダー
+     // 「HTML ではなくページオブジェクト（JSON）をください」と伝えるヘッダー
      const response = await fetch(url, {
 +      method,
 +      body,

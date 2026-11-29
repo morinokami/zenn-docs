@@ -533,11 +533,11 @@ flowchart TB
   V["Vite（1 つの開発サーバー/1 回のビルド）"]
   V --> C["client 環境<br/>ブラウザで動くコード<br/>consumer: #quot;client#quot;"]
   V --> W["void_worker 環境<br/>Worker で動くコード<br/>consumer: #quot;server#quot;"]
-  C --> CG["独自のモジュールグラフ<br/>独自の依存の事前バンドル<br/>独自のビルド出力"]
-  W --> WG["独自のモジュールグラフ<br/>独自の依存の事前バンドル<br/>独自のビルド出力"]
+  C --> CG["専用のモジュールグラフ<br/>専用の依存の事前バンドル<br/>専用のビルド出力"]
+  W --> WG["専用のモジュールグラフ<br/>専用の依存の事前バンドル<br/>専用のビルド出力"]
 ```
 
-- 各環境は、自分専用のモジュールグラフ、インポートの解決ルール（`resolve.conditions` など）、依存の事前バンドル、ビルドの出力先をもちます
+- 各環境は、それぞれ専用のモジュールグラフ、インポートの解決ルール（`resolve.conditions` など）、依存の事前バンドル、ビルドの出力先をもちます
 - 開発サーバーでは、プラグインは全環境で共有されます。`resolveId`、`load`、`transform` のような環境ごとに呼ばれるフックの中で `this.environment` を見れば、今どの環境のために動いているのかがわかります
 - `this.environment.config.consumer` は、その環境のコードを実行するのがブラウザ（`"client"`）かサーバー（`"server"`）かを表わします
 - ブラウザ以外の環境のコードは、開発中はモジュールランナー（[module runner](https://vite.dev/guide/api-environment-runtimes#modulerunner)）というしくみで実行されます。モジュールランナーは、開発サーバーから変換済みのモジュールを取ってきて評価する小さな部品で、Node.js 以外のランタイムの中でも動かすことができます
