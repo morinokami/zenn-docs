@@ -693,7 +693,7 @@ playground にルートを 3 つ作成します。ルートを置くためのデ
 mkdir -p playground/routes/api/users
 ```
 
-まず、`/api/hello` に応えるルートを作成します:
+まず、`/api/hello` へのリクエストを処理するルートを作成します:
 
 <!-- file: code/how-void-works/ch05/playground/routes/api/hello.ts -->
 ```ts:playground/routes/api/hello.ts
@@ -717,7 +717,7 @@ export const GET = defineHandler((c) => {
 ```
 <!-- /file -->
 
-最後に、`/api/users/me` に応えるルートを作成します。この URL は `[id].ts` のパターンにもマッチするため、優先順位の確認に使います:
+最後に、`/api/users/me` へのリクエストを処理するルートを作成します。この URL は `[id].ts` のパターンにもマッチするため、優先順位の確認に使います:
 
 <!-- file: code/how-void-works/ch05/playground/routes/api/users/me.ts -->
 ```ts:playground/routes/api/users/me.ts
@@ -752,7 +752,7 @@ curl -i -X POST http://localhost:5173/api/hello
 # HTTP/1.1 404 Not Found （POST はエクスポートしていないため登録されていない）
 ```
 
-`/api/users/me` には `me.ts` が応えており、優先順位の並べ替えが効いていることがわかります。これで、`routes/` に置いたファイルが、そのまま API のエンドポイントとして動くようになりました。
+`/api/users/me` へのリクエストは `me.ts` が処理しており、優先順位の並べ替えが効いていることがわかります。これで、`routes/` に置いたファイルが、そのまま API のエンドポイントとして動くようになりました。
 
 ## まとめ
 
