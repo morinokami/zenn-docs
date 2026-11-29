@@ -2,7 +2,7 @@ import { relative } from "node:path";
 import type { ProjectPaths, ScanResult } from "../router/scan.ts";
 
 /**
- * Hono の書式のパターンを、ファイル名と同じかたちに戻す。
+ * Hono の書式のパターンを、ファイル名と同じ形式に戻す。
  * 例: "/api/users/:id" → "/api/users/[id]"、"/docs/:slug{.+}" → "/docs/[...slug]"
  */
 function publicPattern(pattern: string): string {
@@ -42,7 +42,7 @@ export function generateRouteTypes(scan: ScanResult, paths: ProjectPaths, outDir
       "\\",
       "/",
     );
-    // キーは fetch() に渡すパスになるため、ファイル名と同じかたちにする
+    // キーは fetch() に渡すパスになるため、ファイル名と同じ形式にする
     lines.push(`    ${JSON.stringify(publicPattern(route.pattern))}: {`);
     for (const method of route.methods) {
       lines.push(

@@ -216,7 +216,7 @@ MemberExpression                    ← c.env.KV
 ```
 <!-- /diff -->
 
-この変更では、KV が必要な場合に、`kv_namespaces` に `{ binding: "KV", id: "local" }` を追加しています。第 3 章と同じく、ローカルの Miniflare では ID は何でもよいため、`id` には仮の値を入れています。Void もまったく同じ値（`id: 'local'`）を入れています。本物の ID はデプロイの際に作成します（第 12 章）。
+この変更では、KV が必要な場合に、`kv_namespaces` に `{ binding: "KV", id: "local" }` を追加しています。第 3 章と同じく、ローカルの Miniflare では ID は何でもよいため、`id` には仮の値を入れています。Void もまったく同じ値（`id: 'local'`）を入れています。実際の ID はデプロイの際に作成します（第 12 章）。
 
 推論は、`chibivoidPlugin()` が呼ばれた時点、つまり Vite が `vite.config.ts` を読み込む際におこなわれます。Cloudflare のプラグインは、ここで組み立てた設定により Miniflare を起動するため、推論はそれより前に済ませておく必要があります。開発サーバーであれば、`chibivoidPlugin()` が呼ばれるのは起動時の 1 回だけであるため、推論の結果は起動し直すまで変わりません。そのため、開発サーバーを起動した後で初めて `chibivoid/kv` を使い始めた場合は、開発サーバーを起動し直す必要があります（「動かしてみる」で確かめます）。
 
@@ -534,7 +534,7 @@ if (bindings.needsKV && !hasBinding(resolved.kv_namespaces, kvName)) {
 }
 ```
 
-利用者が `void.config.ts` に自分でバインディング（本物の ID など）を記述している場合はそちらを優先し、記述していない場合にだけ仮のバインディングを追加しています。また、`inference.bindings` という設定により、バインディングの名前を変えることもできます。
+利用者が `void.config.ts` に自分でバインディング（実際の ID など）を記述している場合はそちらを優先し、記述していない場合にだけ仮のバインディングを追加しています。また、`inference.bindings` という設定により、バインディングの名前を変えることもできます。
 
 `env` の取り出しは、`packages/void/src/runtime/env/runtime.ts` と `env/raw.ts` が担当しています。`withRuntimeEnv()` と `requireRuntimeBinding()` という名前も、chibivoid と同じです。ただし、Void は `AsyncLocalStorage` を、`Symbol.for('void.envContext.v1')` をキーとして `globalThis` に保存しています。Vite の依存の事前バンドル（第 2 章の「HMR と依存の事前バンドル」）などにより同じモジュールが 2 回評価されても、同じ `AsyncLocalStorage` を使うためです。
 

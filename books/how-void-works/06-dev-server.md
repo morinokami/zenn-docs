@@ -52,7 +52,7 @@ curl http://localhost:5173/api/hello
 ```js
 const loadRoute0 = createModuleLoader(() => import("/path/to/chibivoid/playground/routes/api/hello.ts"), false);
 app.get("/api/hello", createHttpRouteHandler(loadRoute0, "GET"));
-// ...（他のルートも同じかたち）
+// ...（他のルートも同様）
 ```
 
 `createModuleLoader()` に渡している `() => import(...)` が、ここでいう動的インポートです。Vite は、仮想モジュールのコードを変換する際に、インポート文と同じようにこの `import()` のパスも読み取り、`virtual:chibivoid-routes` が `hello.ts` をインポートしていることをモジュールグラフに記録します。起動時のスキャン結果から生成されたこのコードには、後から追加した `time.ts` の `import()` は含まれていません。

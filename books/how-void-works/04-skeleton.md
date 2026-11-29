@@ -2,7 +2,7 @@
 title: "chibivoid の骨組み"
 ---
 
-いよいよこの章から chibivoid を作り始めます。ルーティング（第 5 章）やページ（第 8 章）にはまだ手を付けず、「`chibivoidPlugin()` を Vite に登録すると、Worker が動き出す」という一番外側の骨組みだけをまず作成します。小さな章ですが、ここで準備する構造が本書を通じた土台となっていきます。
+いよいよこの章から chibivoid を作り始めます。ルーティング（第 5 章）やページ（第 8 章）にはまだ手を付けず、「`chibivoidPlugin()` を Vite に登録すると、Worker が動き出す」という一番外側の骨組みだけをまず作成します。短めの章ですが、ここで準備する構造が本書を通じた土台となっていきます。
 
 ## この章のゴール
 
@@ -278,7 +278,7 @@ export function routingPlugin(): Plugin {
 ```
 <!-- /file -->
 
-見てわかる通り、このプラグインは第 2 章の `notes` プラグインとほとんど同じかたちをしています。`virtual:chibivoid-routes` を `\0virtual:chibivoid-routes` に解決し、`load` で `compileRouteTable()` の結果を返します。
+見てわかる通り、このプラグインは第 2 章の `notes` プラグインとほとんど同じ構造をしています。`virtual:chibivoid-routes` を `\0virtual:chibivoid-routes` に解決し、`load` で `compileRouteTable()` の結果を返します。
 
 ### `index.ts`: `chibivoidPlugin()`
 
@@ -462,7 +462,7 @@ content-type: text/plain;charset=UTF-8
 Hello from chibivoid!
 ```
 
-まだ固定の文字列を返すだけですが、自分の手で作ったフレームワークが、初めてリクエストに応えました。chibivoid の記念すべき最初の一歩です！
+まだ固定の文字列を返すだけですが、自分の手で作ったフレームワークが、初めてリクエストに応答しました。chibivoid の記念すべき最初の一歩です！
 
 ### 何が起きたのか
 

@@ -3,7 +3,7 @@ import type { AssetTags } from "../pages/protocol.ts";
 /** ブラウザ用のエントリの仮想モジュール ID（pages/plugin.ts と同じ値） */
 const CLIENT_ENTRY_ID = "virtual:chibivoid-pages-client";
 
-/** Vite がビルド時に出力する .vite/manifest.json のかたち（使う部分だけ） */
+/** Vite がビルド時に出力する .vite/manifest.json の型（使う部分だけ） */
 type ViteManifest = Record<string, { file: string }>;
 
 type AssetsBinding = { fetch(request: Request | string): Promise<Response> };

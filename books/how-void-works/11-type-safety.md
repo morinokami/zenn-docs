@@ -123,7 +123,7 @@ export interface RouteMap {
 
 ただし、TypeScript が `.chibivoid/routes.d.ts` を読み込まなければ、宣言のマージはおこなわれません。TypeScript は、`tsconfig.json` の [`include`](https://www.typescriptlang.org/tsconfig/#include) に指定したファイルと、そこからインポートされるファイルを型チェックの対象として読み込みます。`.chibivoid/routes.d.ts` はどこからもインポートされないため、`include` に追加しておく必要があります。この設定は後で「型付き `fetch()` を使ってみる」でおこないます。
 
-なお、生成するファイルの先頭にある `export {};` は省略することができません。トップレベルに `import` や `export` が 1 つもないファイルは、TypeScript から[モジュールではなくスクリプトとして扱われます](https://www.typescriptlang.org/docs/handbook/2/modules.html#how-javascript-modules-are-defined)。その場合、ファイルの中の `declare module "chibivoid/routes"` は、既存のモジュールの拡張ではなく、新しいモジュールの宣言になってしまいます。その結果、本物の `chibivoid/routes` の `RouteMap` は空のままになり、`fetch()` の呼び出しはすべて型エラーになります。
+なお、生成するファイルの先頭にある `export {};` は省略することができません。トップレベルに `import` や `export` が 1 つもないファイルは、TypeScript から[モジュールではなくスクリプトとして扱われます](https://www.typescriptlang.org/docs/handbook/2/modules.html#how-javascript-modules-are-defined)。その場合、ファイルの中の `declare module "chibivoid/routes"` は、既存のモジュールの拡張ではなく、新しいモジュールの宣言になってしまいます。その結果、本来の `chibivoid/routes` の `RouteMap` は空のままになり、`fetch()` の呼び出しはすべて型エラーになります。
 
 ## 型定義の生成と型付き `fetch()` を実装する
 
@@ -161,7 +161,7 @@ import { relative } from "node:path";
 import type { ProjectPaths, ScanResult } from "../router/scan.ts";
 
 /**
- * Hono の書式のパターンを、ファイル名と同じかたちに戻す。
+ * Hono の書式のパターンを、ファイル名と同じ形式に戻す。
  * 例: "/api/users/:id" → "/api/users/[id]"、"/docs/:slug{.+}" → "/docs/[...slug]"
  */
 function publicPattern(pattern: string): string {
@@ -201,7 +201,7 @@ export function generateRouteTypes(scan: ScanResult, paths: ProjectPaths, outDir
       "\\",
       "/",
     );
-    // キーは fetch() に渡すパスになるため、ファイル名と同じかたちにする
+    // キーは fetch() に渡すパスになるため、ファイル名と同じ形式にする
     lines.push(`    ${JSON.stringify(publicPattern(route.pattern))}: {`);
     for (const method of route.methods) {
       lines.push(
@@ -219,7 +219,7 @@ export function generateRouteTypes(scan: ScanResult, paths: ProjectPaths, outDir
 
 `generateRouteTypes()` は、スキャン結果のルートごと、メソッドごとに、`typeof import(...)` を使った行を並べているだけです。インポートするパスは、生成するファイルを置く `.chibivoid/` ディレクトリからの相対パスにしています。
 
-また、`RouteMap` のキーには、第 5 章の「ファイル名を URL パターンに変換する」で作成した Hono の書式のパターン（`/api/users/:id`）をそのまま使うのではなく、`publicPattern()` によりファイル名と同じかたちに戻したもの（`/api/users/[id]`）を使います。これは、利用者がこのキーを `fetch()` に渡すためです。この章では、`[id]` や `[...slug]` のようにセグメント全体を占め、名前が半角英数字と `_` で構成されるパラメータを扱います。
+また、`RouteMap` のキーには、第 5 章の「ファイル名を URL パターンに変換する」で作成した Hono の書式のパターン（`/api/users/:id`）をそのまま使うのではなく、`publicPattern()` によりファイル名と同じ形式に戻したもの（`/api/users/[id]`）を使います。これは、利用者がこのキーを `fetch()` に渡すためです。この章では、`[id]` や `[...slug]` のようにセグメント全体を占め、名前が半角英数字と `_` で構成されるパラメータを扱います。
 
 生成するファイルの先頭で定義している `Serialize<T>` は、値を JSON に変換してから元に戻した際の型を表わします。サーバーが返したオブジェクトは、JSON としてネットワークを通るため、たとえば `Date` はクライアントでは文字列になります。また、関数は JSON に変換されないため、消えてしまいます。`Serialize<T>` は、この変換を型の上で再現しています。
 
@@ -532,7 +532,7 @@ npm run typecheck --workspace playground
 
 Void では、`packages/void/src/codegen/route-types.ts` の `generateRouteTypes()` が型定義を生成します。そのコメントには、「The codegen generates scaffolding only — never analyzes types itself.」と、この章の方針がそのまま書かれています。生成される `.void/routes.d.ts` の `RouteMap` は、各ルートの `input` と `output` の型をもちます。`input` は `defineHandler.withValidator()` のスキーマから決まる `body`、`query`、`params` の型で、`__validators` というもう 1 つの幽霊型のプロパティから取り出します。同じファイルには、他にもページの URL パラメータや action の入力の型などが生成されます。
 
-これらの型のパターンも、chibivoid と同じく、ルートテーブルで使う Hono の書式のパターンを、ファイル名と同じかたち（`/api/users/[id]` など）に戻したものです。この変換は、`codegen/route-types.ts` の `publicRoutePattern()` がおこないます。
+これらの型のパターンも、chibivoid と同じく、ルートテーブルで使う Hono の書式のパターンを、ファイル名と同じ形式（`/api/users/[id]` など）に戻したものです。この変換は、`codegen/route-types.ts` の `publicRoutePattern()` がおこないます。
 
 また、Void は、chibivoid のように `tsconfig.json` の `include` に型定義を追加するのではなく、`.void/tsconfig.json` を生成し、利用者の `tsconfig.json` に `"extends": "./.void/tsconfig.json"` によりこのファイルを継承してもらうことで、型定義を読み込ませています。`.void/tsconfig.json` は `codegen/project-tsconfig.ts` が生成します。
 

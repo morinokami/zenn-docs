@@ -162,7 +162,7 @@ assets: { binding: "ASSETS" },
  /** ブラウザ用のエントリの仮想モジュール ID（pages/plugin.ts と同じ値） */
  const CLIENT_ENTRY_ID = "virtual:chibivoid-pages-client";
  
-+/** Vite がビルド時に出力する .vite/manifest.json のかたち（使う部分だけ） */
++/** Vite がビルド時に出力する .vite/manifest.json の型（使う部分だけ） */
 +type ViteManifest = Record<string, { file: string }>;
 +
 +type AssetsBinding = { fetch(request: Request | string): Promise<Response> };
@@ -289,7 +289,7 @@ curl -s http://localhost:4173/ | grep -o '<script type="module" src="[^"]*"></sc
 
 ## デプロイの流れ
 
-ビルドしたものをデプロイするだけであれば、第 3 章の「ビルドとプレビュー」で見たように、`npx wrangler deploy` コマンドを実行するだけで済みます。しかし、playground のように KV を使うアプリケーションでは、それだけではデプロイすることができません。`wrangler.json` の KV の ID がまだ仮の値（`local`）のままであるためです。そのため、本物の KV ネームスペースを作成し、その ID を設定に入れる必要があります。第 3 章の「ビルドとプレビュー」で触れた Wrangler の自動プロビジョニングを使う方法もありますが、chibivoid は Void の `void deploy` と同じく、リソースを自分で作成します。
+ビルドしたものをデプロイするだけであれば、第 3 章の「ビルドとプレビュー」で見たように、`npx wrangler deploy` コマンドを実行するだけで済みます。しかし、playground のように KV を使うアプリケーションでは、それだけではデプロイすることができません。`wrangler.json` の KV の ID がまだ仮の値（`local`）のままであるためです。そのため、Cloudflare 上に KV ネームスペースを作成し、その ID を設定に入れる必要があります。第 3 章の「ビルドとプレビュー」で触れた Wrangler の自動プロビジョニングを使う方法もありますが、chibivoid は Void の `void deploy` と同じく、リソースを自分で作成します。
 
 Void の `void deploy` コマンドは、Cloudflare に直接デプロイする場合（`void deploy --platform cloudflare`）、おおむね次の流れで処理を進めます:
 
@@ -384,7 +384,7 @@ export function writeLockFile(root: string, lock: LockFile): void {
 ```
 <!-- /diff -->
 
-`chibivoidPlugin()` は開発サーバーの起動時にも呼ばれるため、ID が記録されていれば、開発中もその ID が Worker の設定に入ります。ただし、Miniflare はその ID を名前にした保存場所をローカルに用意するだけで、本物の KV には接続しません。
+`chibivoidPlugin()` は開発サーバーの起動時にも呼ばれるため、ID が記録されていれば、開発中もその ID が Worker の設定に入ります。ただし、Miniflare はその ID を名前にした保存場所をローカルに用意するだけで、Cloudflare 上の KV には接続しません。
 
 ### `cli/deploy.ts`: デプロイの処理の本体
 
@@ -452,7 +452,7 @@ function wrangler(args: string[], options: { inherit?: boolean } = {}): string {
 
 1. 推論: `inferProjectBindings()` により、必要なリソースを推論します。これは、`vite.config.ts` から呼ばれる `chibivoidPlugin()` が使っているものと同じ関数です
 2. プロビジョニング: KV が必要であるにもかかわらず、`chibivoid.lock.json` に KV の記録がない場合は、`wrangler kv namespace create` コマンドにより KV ネームスペースを作成します。そして、Wrangler の出力から ID を取り出し、`chibivoid.lock.json` に書き込みます
-3. ビルド: Vite の `createBuilder()` と `builder.buildApp()` により、`vite build` コマンドと同じビルドをプログラムからおこないます。このとき、`vite.config.ts` が読み込まれ、`chibivoidPlugin()` が `chibivoid.lock.json` を読みます。そのため、2. で書き込んだ ID も含めて、`chibivoid.lock.json` に記録されている本物の ID が `wrangler.json` に入ります
+3. ビルド: Vite の `createBuilder()` と `builder.buildApp()` により、`vite build` コマンドと同じビルドをプログラムからおこないます。このとき、`vite.config.ts` が読み込まれ、`chibivoidPlugin()` が `chibivoid.lock.json` を読みます。そのため、2. で書き込んだ ID も含めて、`chibivoid.lock.json` に記録されている実際の ID が `wrangler.json` に入ります
 4. 公開: `wrangler deploy` コマンドを実行します。第 3 章の「ビルドとプレビュー」で見たリダイレクト設定（`.wrangler/deploy/config.json`）により、引数を指定しない場合でも、ビルド結果がデプロイされます
 
 `--dry-run` オプションを付けた場合は、リソースを作成する代わりに、作成する予定のリソースを表示します。また、公開の段階では、Worker をアップロードせずに確認だけをおこなう `wrangler deploy --dry-run` を実行します。
@@ -489,7 +489,7 @@ switch (command) {
 
 1 行目の `#!/usr/bin/env node` は、このファイルを直接実行した際に Node.js で動かすための指定です。第 4 章の「TypeScript をビルドせずにパッケージにする」で見たように、Node.js 24 以降は type stripping により `.ts` のファイルもそのまま実行できるため、CLI もビルドせずに使うことができます。
 
-引数の解析には、Node.js に組み込まれている [`util.parseArgs()`](https://nodejs.org/api/util.html#utilparseargsconfig) を使っています。`util.parseArgs()` は、定義していないオプションが渡されるとエラーを投げるため、`--dryrun` のように打ち間違えたまま、本物のリソースを作成してデプロイしてしまうことはありません。ただし、[`npm run`](https://docs.npmjs.com/cli/commands/npm-run) から実行する際は、`--dry-run` を `--` の後ろに記述してください（「`--dry-run` でデプロイの流れを確かめる」）。`--` を省くと、`--dry-run` は npm 自身のオプションとして扱われ、本物のデプロイが始まってしまいます。
+引数の解析には、Node.js に組み込まれている [`util.parseArgs()`](https://nodejs.org/api/util.html#utilparseargsconfig) を使っています。`util.parseArgs()` は、定義していないオプションが渡されるとエラーを投げるため、`--dryrun` のように打ち間違えたまま、実際にリソースを作成してデプロイしてしまうことはありません。ただし、[`npm run`](https://docs.npmjs.com/cli/commands/npm-run) から実行する際は、`--dry-run` を `--` の後ろに記述してください（「`--dry-run` でデプロイの流れを確かめる」）。`--` を省くと、`--dry-run` は npm 自身のオプションとして扱われ、実際のデプロイが始まってしまいます。
 
 ### `chibivoid` コマンドを登録する
 
@@ -619,7 +619,7 @@ npm run deploy
 
 ## Void の実装
 
-Void では、`packages/void/src/runtime/routing/assets.ts` の `createManifestLoader()` がマニフェストを読み込みます。chibivoid と同じく、`env.ASSETS.fetch()` により `/.vite/manifest.json` を取得していますが、読み込みに失敗した結果はキャッシュせず、次のリクエストで読み込みをやり直します。また、chibivoid のように読み込み中の `Promise` を複数のリクエストで共有することはせず、キャッシュするのは読み込み終えたマニフェストだけにしています。コメントには、Workers の I/O はそれを始めたリクエストに結び付いているため、`Promise` を共有すると、読み込みを始めたリクエストがキャンセルされた場合に `Promise` が解決されないまま残り、後続のリクエストがすべてそれをもち続けてしまうことがある、と理由が書かれています。そして、同じファイルの `createClientAssetTags()` が、エントリの `<script>` タグだけでなく、そのページで必要な CSS の `<link rel="stylesheet">` タグや、先読みするファイルの `<link rel="modulepreload">` タグも作成します。
+Void では、`packages/void/src/runtime/routing/assets.ts` の `createManifestLoader()` がマニフェストを読み込みます。chibivoid と同じく、`env.ASSETS.fetch()` により `/.vite/manifest.json` を取得していますが、読み込みに失敗した結果はキャッシュせず、次のリクエストで読み込みをやり直します。また、chibivoid のように読み込み中の `Promise` を複数のリクエストで共有することはせず、キャッシュするのは読み込み終えたマニフェストだけにしています。コメントには、Workers の I/O はそれを始めたリクエストに結び付いているため、`Promise` を共有すると、読み込みを始めたリクエストがキャンセルされた場合に `Promise` が解決されないまま残り、後続のリクエストがすべてそれを待ち続けてしまうことがある、と理由が書かれています。そして、同じファイルの `createClientAssetTags()` が、エントリの `<script>` タグだけでなく、そのページで必要な CSS の `<link rel="stylesheet">` タグや、先読みするファイルの `<link rel="modulepreload">` タグも作成します。
 
 静的アセットをどのように配信するかは、`packages/void/src/asset-routing.ts` が決めています。Pages のアプリケーションでは 404 のページも含めてページの HTML を Worker が返すため、すべてのリクエストをまず Worker に通す設定（`run_worker_first: ['/**']`）にしています。そのため、「マニフェストを Worker から読む」で見た chibivoid とは異なり、静的アセットへのリクエストでもまず Worker が呼ばれます（条件を満たす場合に、ハッシュ付きのファイルを Worker を経由せずに配信する最適化も、`asset-worker-bypass.ts` に入っています）。
 

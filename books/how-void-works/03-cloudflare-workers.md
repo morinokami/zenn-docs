@@ -349,7 +349,7 @@ curl http://localhost:4173/
 `vite preview` も、Cloudflare のプラグインのおかげで、ビルド済みの `index.js` を Node.js ではなく workerd で実行します。そのため、デプロイする前に、本番に近い状態でビルド結果の動作をローカルで確かめることができます。第 12 章でも、chibivoid のビルド結果を `vite preview` により確かめます。
 
 :::message
-ここで `npx wrangler deploy` を実行するとデプロイを試すことができますが、KV の `id` が仮の値（`local`）のままであるため失敗します。本物の KV ネームスペースを作ってその ID を設定に記述するか、`id` を省略して、デプロイ時に Wrangler の自動プロビジョニング（[automatic provisioning](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning)）で作らせる必要があります。chibivoid では、この「リソースを作って ID を設定に入れる」作業を、第 12 章で作る `chibivoid deploy` が自前でおこないます。
+ここで `npx wrangler deploy` を実行するとデプロイを試すことができますが、KV の `id` が仮の値（`local`）のままであるため失敗します。Cloudflare 上に KV ネームスペースを作ってその ID を設定に記述するか、`id` を省略して、デプロイ時に Wrangler の自動プロビジョニング（[automatic provisioning](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning)）で作らせる必要があります。chibivoid では、この「リソースを作って ID を設定に入れる」作業を、第 12 章で作る `chibivoid deploy` が自前でおこないます。
 :::
 
 ## まとめ
