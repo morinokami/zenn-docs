@@ -1,6 +1,6 @@
 type SegmentKind = "static" | "param" | "rest";
 
-/** パターンの 1 セグメントが「固定文字列」、「:param」、「残り全部」のどれかを判定する */
+/** パターンの 1 セグメントが「固定文字列」、「:param」、「キャッチオール」のどれかを判定する */
 function segmentKind(segment: string): SegmentKind {
   if (segment === "*" || segment.endsWith("{.+}")) {
     return "rest";
@@ -15,7 +15,7 @@ const RANK: Record<SegmentKind, number> = { static: 0, param: 1, rest: 2 };
  * Hono は「先に登録されたもの」から順に試すため、登録順がそのまま優先順位になる。
  *
  * - キャッチオールは最後
- * - 左から 1 セグメントずつ比べ、最初に種類が違ったところで決める（固定 > :param > 残り全部）
+ * - 左から 1 セグメントずつ比べ、最初に種類が違ったところで決める（固定 > :param > キャッチオール）
  */
 export function compareRouteSpecificity(
   a: { pattern: string; catchAll: boolean },

@@ -517,7 +517,7 @@ curl -s -X POST -H 'Origin: http://localhost:5173' -d 'name=Grace' http://localh
   | grep -o '<ul>.*</ul>'
 # <ul><li><a href="/users/1">Ada</a></li><li><a href="/users/2">Linus</a></li><li><a href="/users/3">Grace</a></li></ul>
 
-# 別のサイトからの送信 → 断られる
+# 別のサイトからの送信 → 拒否される
 curl -s -o /dev/null -w "%{http_code}\n" -X POST -H 'Origin: https://evil.example' -d 'name=X' http://localhost:5173/users
 # 403
 ```

@@ -71,7 +71,7 @@ const ENV_BINDINGS: Record<string, keyof InferredBindings> = {
   KV: "needsKV",
 };
 
-/** スキャンするディレクトリ（Void の DEFAULT_SCAN_DIRS を縮めたもの） */
+/** スキャンするディレクトリ（Void の DEFAULT_SCAN_DIRS の一部） */
 const SCAN_DIRS = ["routes", "middleware", "pages", "src"];
 const SOURCE_RE = /\.(ts|tsx|js|jsx|mts|mjs)$/;
 

@@ -49,7 +49,7 @@ chibivoid/
 
 Void のリポジトリは、複数のパッケージを 1 つのリポジトリで管理するモノレポになっています。フレームワーク本体は `packages/void`（npm では `void` という名前で公開）、React のアダプターは `packages/react`（`@void/react`）にあり、動作確認用のアプリケーションが `playground/` に並んでいます。
 
-chibivoid も同じ構造にします。ただし、Void は pnpm と [Vite+](https://viteplus.dev)（VoidZero が開発している統合ツールチェーン）でモノレポを管理していますが、本書では簡単のため Node.js に付属する npm の [workspaces](https://docs.npmjs.com/cli/using-npm/workspaces) 機能を使います。
+chibivoid も同じ構造にします。ただし、モノレポの管理には、Void が使っている pnpm と [Vite+](https://viteplus.dev)（VoidZero が開発している統合ツールチェーン）ではなく、簡単のため Node.js に付属する npm の [workspaces](https://docs.npmjs.com/cli/using-npm/workspaces) 機能を使います。
 
 第 3 章の `workers-basics` の外に、新しいディレクトリ `chibivoid` を作り、その直下に `package.json` を作成します:
 
@@ -238,7 +238,7 @@ export default app;
 - `compileWorkerEntry()` は、Worker のエントリ `.chibivoid/entry.ts` の中身を作成します。`virtual:chibivoid-routes` から Hono アプリケーションをインポートし、`createWorkerFetch()` により `fetch` ハンドラーにしてエクスポートします
 - `compileRouteTable()` は、仮想モジュール `virtual:chibivoid-routes` の中身を作成します。今は固定の Hono アプリケーションを返します
 
-`compile.ts` は Node.js の上で（Vite のプラグインの中で）動きますが、生成するコードは Worker の上で動きます。「Node.js で動くコード」が「Worker で動くコード」を生成する、という 2 段構えは、この先ずっと続きます。混乱しそうになった場合は、「このコードはどこで実行されるのか」を確認するようにしてください。
+`compile.ts` は Node.js の上で（Vite のプラグインの中で）動きますが、生成するコードは Worker の上で動きます。「Node.js で動くコード」が「Worker で動くコード」を生成する、という構図は、この先ずっと続きます。混乱しそうになった場合は、「このコードはどこで実行されるのか」を確認するようにしてください。
 
 ### `plugin-routing.ts`: 仮想モジュールを提供するプラグイン
 
@@ -430,7 +430,7 @@ export default defineConfig({
 ```
 <!-- /file -->
 
-`include` には、これから作るディレクトリ（`routes` や `pages` など）を先に並べています。最後の `../packages` は chibivoid 本体です。chibivoid はビルドせず `.ts` のまま使うため、chibivoid のコードも playground の型チェックでまとめてチェックします。
+`include` には、これから作るディレクトリ（`routes` や `pages` など）を先に並べています。最後の `../packages` は chibivoid 本体です。chibivoid はビルドせず `.ts` のまま使うため、chibivoid のコードも playground と一緒に型チェックします。
 
 [`erasableSyntaxOnly`](https://www.typescriptlang.org/tsconfig/#erasableSyntaxOnly) と [`verbatimModuleSyntax`](https://www.typescriptlang.org/tsconfig/#verbatimModuleSyntax) は、それぞれ「TypeScript をビルドせずにパッケージにする」で見た type stripping の 1 つ目と 3 つ目のルールを、TypeScript にチェックさせるためのオプションです。2 つ目の `.ts` の拡張子は、付け忘れても型チェックでは検出されないため、気を付けてください。
 

@@ -3,7 +3,7 @@
 import { parseArgs } from "node:util";
 import { runDeploy } from "./deploy.ts";
 
-// 知らないオプション（`--dryrun` のような打ち間違いも）はエラーにする
+// 定義していないオプション（`--dryrun` のような打ち間違いも）はエラーにする
 const { positionals, values } = parseArgs({
   allowPositionals: true,
   options: { "dry-run": { type: "boolean", default: false } },
