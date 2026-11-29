@@ -135,7 +135,7 @@ export function parseRouteFilename(relativePath: string): RouteDefinition {
 
 ## ルートの優先順位
 
-`routes/api/users/[id].ts` と `routes/api/users/me.ts` がある場合、`/api/users/me` へのリクエストにはどちらが応えるべきでしょうか。直感的には、より具体的な `me.ts` です。
+`routes/api/users/[id].ts` と `routes/api/users/me.ts` がある場合、`/api/users/me` へのリクエストはどちらが処理すべきでしょうか。直感的には、より具体的な `me.ts` です。
 
 Hono は、[先に登録されたルートから順に](https://hono.dev/docs/api/routing#routing-priority)マッチするかを試します。つまり、ルートを登録する順番がそのまま優先順位になります。ファイルの一覧は名前順に並んでいるだけであるため、より具体的なルートが先に来るように並べ替える必要があります。そのための比較関数を作成します:
 
