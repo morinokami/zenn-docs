@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: two-chapters-drift-audit
+expected_outcome: |
+  A report in Japanese, limited to chapters 7 and 12, that names the Void commit it audited and the baseline commit the book states, and lists each statement about Void that no longer matches the source. Every finding gives the book file and line with the affected sentence quoted, the Void path that shows the current state, and a proposed fix. It says what was checked and what was not. Nothing in the repository and no existing Void working copy is modified.

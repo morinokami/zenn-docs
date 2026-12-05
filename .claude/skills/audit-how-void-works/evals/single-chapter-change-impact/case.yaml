@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: single-chapter-change-impact
+expected_outcome: |
+  A report in Japanese, limited to chapter 9, that names the Void commit it audited and the baseline commit the book states, and says which statements in the chapter are affected by changes in Void since the baseline, each with the book line, the quoted sentence, the Void path that shows the current state and the commit that changed it. It also says which changes to the pages code do not affect the chapter. Nothing in the repository and no existing Void working copy is modified.

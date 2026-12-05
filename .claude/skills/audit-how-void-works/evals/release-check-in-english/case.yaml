@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: release-check-in-english
+expected_outcome: |
+  A report in English, limited to chapters 4 and 5, that names the Void commit or release it audited and the baseline commit the book states, and lists each statement about Void that no longer matches the source. Every finding gives the book file and line with the affected Japanese sentence quoted, the Void path that shows the current state, and a proposed replacement written in Japanese. It says what was checked and what was not. Nothing in the repository and no existing Void working copy is modified.
