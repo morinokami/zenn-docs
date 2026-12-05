@@ -542,7 +542,7 @@ dist/chibivoid_worker/index.js       62.15 kB │ gzip: 17.19 kB │ map: 115.42
 
 ## Void の実装
 
-`voidPlugin()`（`packages/void/src/index.ts`）は 1,000 行近くある関数ですが、骨格は chibivoid と同じです。`process.cwd()` をアプリケーションのルートにし、設定（`void.config.ts`）を読み、アプリケーションを解析し（`analyzeApplicationSync()`）、最後にプラグインの配列を返します。Void が返すプラグインは 20 個ほどあり、その中に `routingPlugin()`（`plugin-routing.ts`）と、Cloudflare のプラグインを包んだ `cloudflare()` が入っています。
+`voidPlugin()`（`packages/void/src/index.ts`）は 1,000 行を超える関数ですが、骨格は chibivoid と同じです。`process.cwd()` をアプリケーションのルートにし、設定（`void.config.ts`）を読み、アプリケーションを解析し（`analyzeApplicationSync()`）、最後にプラグインの配列を返します。Void が返すプラグインは 20 個を超えており、その中に `routingPlugin()`（`plugin-routing.ts`）と、Cloudflare のプラグインを包んだ `cloudflare()` が入っています。
 
 `voidPlugin()` の途中には、TanStack Start や SvelteKit などのメタフレームワークを検出して、Void のルーティングを使わずに、リソース推論、`void/db` などのランタイム、デプロイを提供するモードへの分岐もあります。本書では、`routes/` と `pages/` を Void 自身が扱う「Void アプリケーション」のモードを作成します。
 
