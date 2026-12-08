@@ -538,6 +538,7 @@ Void でも `packages/void/src/pages/protocol.ts` に chibivoid と同じ名前�
 - 入力のバリデーション: `defineHandler.withValidator({ body: schema })` により、action の入力をバリデーションすることができます。バリデーションに失敗すると、action が 400 の `Response` を返し、`handlePageMutation()` がそれを `flattenValidationErrors()` によりフィールドごとのエラーに変換します。なお、`ValidationError` は `packages/void/src/pages/validation-error.ts` にあり、chibivoid と同じ定義になっています
 - 名前付き action: 1 つのページに複数の action が必要な場合は、`export const actions = { create, delete: remove }` のように記述し、`/users?create` のようなクエリにより呼び分けます。この呼び分けは `runtime/routing/pages.ts` の `createPageMutationHandler()` がおこないます
 - CSRF のチェック: `isSameOriginAction()` は、`Origin` ヘッダーと `Sec-Fetch-Site` ヘッダーに加えて `Referer` ヘッダーも確かめています
+- 結果だけを返す action: アダプターには、フォームを使わずに action を呼び出す `action()` もあります。`definePageAction(handler, { reload: false })` で包んだ action を `action()` から呼び出すと、`handlePageMutation()` は loader を実行し直さずに、action の戻り値をそのまま返します
 
 React のアダプターのフォーム（`packages/react/src/runtime/form.tsx`、`use-form.ts`）は、`useForm("/users", { name: "", email: "" })` のように呼び出して、入力値、エラー、送信中かどうかなどをまとめて管理する API になっています。
 

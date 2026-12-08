@@ -546,7 +546,7 @@ dist/chibivoid_worker/index.js       62.15 kB │ gzip: 17.19 kB │ map: 115.42
 
 `voidPlugin()` の途中には、TanStack Start や SvelteKit などのメタフレームワークを検出して、Void のルーティングを使わずに、リソース推論、`void/db` などのランタイム、デプロイを提供するモードへの分岐もあります。本書では、`routes/` と `pages/` を Void 自身が扱う「Void アプリケーション」のモードを作成します。
 
-エントリの生成は、Void では `packages/void/src/router/compile.ts` の `compileWorkerEntry()` がおこないます。生成されるエントリは、`fetch` と `scheduled`（cron）のメソッドに加えて、キューを使うアプリケーションでは `queue`、メールを受信するアプリケーションでは `email` のメソッドも備える、`cloudflare:workers` の `WorkerEntrypoint` を継承したクラスになっており、`virtual:void-routes` から Hono アプリケーションの他にも多くのものをインポートしています。また `plugin-routing.ts` には、まさにこの章で説明した理由が書かれたコメントがあります:
+エントリの生成は、Void では `packages/void/src/router/compile.ts` の `compileWorkerEntry()` がおこないます。生成されるエントリは、`fetch` と `scheduled`（cron）のメソッドに加えて、キューを使うアプリケーションでは `queue`、メールを受信するアプリケーションでは `email` などのメソッドも備える、`cloudflare:workers` の `WorkerEntrypoint` を継承したクラスになっており、`virtual:void-routes` から Hono アプリケーションの他にも多くのものをインポートしています。また `plugin-routing.ts` には、まさにこの章で説明した理由が書かれたコメントがあります:
 
 ```ts
 // Generate the entry file and tsconfig eagerly (at plugin creation time,

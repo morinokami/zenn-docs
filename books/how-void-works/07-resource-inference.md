@@ -522,7 +522,7 @@ node -e 'console.log(require("./playground/dist/chibivoid_worker/wrangler.json")
 
 推論（`packages/void/src/inference/walk.ts`）は、chibivoid とほぼ同じ構造をしています。`inferBindingsFromSource()` は、インポート（静的なインポート、`export ... from`、引数が文字列リテラルの `import()` や `require()`）と、`env.XXX` へのアクセス（分割代入の `const { KV } = c.env` も含む）を調べ、`needsD1`、`needsKV`、`needsR2`、`needsAI`、`needsQueues` などのフラグを返します。AST をたどる処理には、estree-walker を使っています。
 
-スキャンするディレクトリとしては、`packages/void/src/plugin-inference.ts` の `DEFAULT_SCAN_DIRS` に、`routes`、`middleware`、`queues`、`pages`、`crons`、`email`、`durable-objects`、`src` の 8 つが定義されています。推論の結果は、`application-analysis.ts` によりアプリケーション全体の解析結果にまとめられ、プラグインやデプロイの処理で共有されます。
+スキャンするディレクトリとしては、`packages/void/src/plugin-inference.ts` の `DEFAULT_SCAN_DIRS` に、`routes`、`middleware`、`queues`、`pages`、`crons`、`email`、`durable-objects`、`src` の 8 つが定義されています。また、`workflows/` に Workflow（Cloudflare Workflows）を定義しているアプリケーションでは、`workflows` もスキャンの対象に加わります。推論の結果は、`application-analysis.ts` によりアプリケーション全体の解析結果にまとめられ、プラグインやデプロイの処理で共有されます。
 
 設定への反映は、`packages/void/src/plugin-worker-bindings.ts` の `mergeWorkerBindings()` がおこないます。KV のバインディングを追加する処理は、次のようになっています:
 

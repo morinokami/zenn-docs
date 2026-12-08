@@ -245,6 +245,6 @@ Vite、Cloudflare Workers、Hono、サーバーサイドレンダリング（SSR
 git clone https://github.com/voidzero-dev/void.git
 ```
 
-本書の Void の説明は、2026 年 11 月時点の `main`（`void@1.12.2` のリリースより後のコミット [`eaeb02e`](https://github.com/voidzero-dev/void/tree/eaeb02e78dc5cdf9d6d8f0469521fa9184f29dad)）をもとにしています。Void は活発に開発されているため、ファイルの中身や行数は変わっていることがあります。
+本書の Void の説明は、2026 年 12 月時点の `main`（`void@1.13.1` のリリースより後のコミット [`064a657`](https://github.com/voidzero-dev/void/tree/064a6574a466b77e6855cb420f4ba47ddb7ffb83)）をもとにしています。Void は活発に開発されているため、ファイルの中身や行数は変わっていることがあります。
 
 それでは、以上の準備のもと、さっそく Vite のしくみの学習から始めていきましょう。

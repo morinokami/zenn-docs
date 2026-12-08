@@ -419,4 +419,6 @@ curl -i http://localhost:5173/api/time
 
 ミドルウェアについては、`packages/void/src/router/scan.ts` の `parseMiddlewareDefinitions()` が先頭の数字を `order` として取り出して並べ、`compile.ts` の `compileRouteTable()` が `import middleware0 from "..."` と `app.use(middleware0)` を生成しています。生成されるコードは、chibivoid とほとんど同じです。ただし、Void は先頭の数字を数値として比べるため、`01.` のように桁数をそろえる必要はありません。
 
+なお、Void には、`routes/` やその中のディレクトリに置いた `_middleware.ts` が、そのディレクトリ以下のルートにだけ適用される「ディレクトリミドルウェア」もあります。こちらは `app.use()` では登録せず、`compileRouteTable()` が、対象のルートのハンドラーを包むコードを生成します。そのため、ディレクトリミドルウェアは、グローバルミドルウェアの後に実行されます。
+
 生成されるルートテーブルでは、利用者のミドルウェアより前に、リクエストの情報を `AsyncLocalStorage` に保存する `requestMiddleware` など、Void 自身のミドルウェアもいくつか登録されます。
