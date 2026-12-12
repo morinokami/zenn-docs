@@ -642,7 +642,7 @@ export function routingPlugin(root: string): Plugin {
 
 `resolveId` では、サーバー側の環境（`consumer` が `"server"`）において `chibivoid` がインポートされた場合に、軽量な `runtime/handler.ts` に差し替えています。この後の「`index.ts` から再エクスポートする」で追加するように、`index.ts` は `defineHandler()` を `runtime/handler.ts` から再エクスポートするだけであるため、差し替えても利用者のコードは同じように動きます。これにより、ビルド結果に Vite や Wrangler のコードが含まれることはなくなります。
 
-この差し替えは、Void の `packages/void/AGENTS.md`（AI エージェントやコントリビューター向けの設計メモ）でも、重要な設計判断（Key Design Decisions）の 1 つ「Import redirection」として説明されています。これがないと、ルートのファイルからプラグイン全体（`vite` や `@cloudflare/vite-plugin` など）が Worker のバンドルに含まれてしまう、という内容です。
+この差し替えは、Void でもおこなわれています。`packages/void/src/plugin-routing.ts` の `resolveId` のコメントには、プラグイン全体が Worker のバンドルに含まれてしまうことを避けるために、`void` のインポートを軽量な `void/handler` に差し替える、と書かれています。また、`packages/void/AGENTS.md`（AI エージェントやコントリビューター向けのガイド）も、この差し替えを維持するよう求めています。
 
 #### 差し替えを支える Vite のしくみ
 
@@ -766,8 +766,8 @@ curl -i -X POST http://localhost:5173/api/hello
 
 `packages/void/src/router/` にも、`parse-filename.ts`、`route-order.ts`、`detect-exports.ts`、`scan.ts`、`compile.ts` という、chibivoid と同じ名前のファイルがあります。考え方は同じですが、それぞれ次のような違いがあります:
 
-- `parse-filename.ts`: `.dev`/`.prod` の接尾辞により、開発中だけ、または本番だけのルートを作成することができます。また、WebSocket のルート（`.ws.ts`）の解析もおこなっています
-- `route-order.ts`: ほぼ同じアルゴリズムですが、「セグメントがすべて固定のルートを最優先する」というルールが加わっています
+- `parse-filename.ts`: `.dev`/`.prod` の接尾辞により、開発中だけ、または本番だけのルートを作成することができます。また、`~[username]` のように固定の文字列とパラメータを組み合わせたセグメントや、WebSocket のルート（`.ws.ts`）の解析もおこなっています
+- `route-order.ts`: ほぼ同じアルゴリズムですが、「セグメントがすべて固定のルートを最優先する」というルールが加わっています。また、固定の文字列とパラメータを組み合わせたセグメントは、固定の文字列と `:param` の間の優先順位になります
 - `detect-exports.ts`: 同じく `parseSync()` を使っていますが、`module.staticExports` ではなく、AST（`program.body`）を自分でたどってエクスポートを調べています
 - `scan.ts`: スキャン結果には、ルート以外にも cron、キュー、メール、WebSocket などが含まれます。これらのスキャンは `packages/void/src/application-analysis.ts` がまとめておこない、その結果はアプリケーション全体の解析結果として共有されます
 - `compile.ts`: `compileRouteTable()` は、ルートの他にも、認証、WebSocket、キュー、cron、メール、マイグレーション、Void の内部エンドポイント（`/__void/*`）など、多くの機能のコードを生成します

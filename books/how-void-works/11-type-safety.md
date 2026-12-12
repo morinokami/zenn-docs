@@ -532,7 +532,7 @@ npm run typecheck --workspace playground
 
 Void では、`packages/void/src/codegen/route-types.ts` の `generateRouteTypes()` が型定義を生成します。そのコメントには、「The codegen generates scaffolding only — never analyzes types itself.」と、この章の方針がそのまま書かれています。生成される `.void/routes.d.ts` の `RouteMap` は、各ルートの `input` と `output` の型をもちます。`input` は `defineHandler.withValidator()` のスキーマから決まる `body`、`query`、`params` の型で、`__validators` というもう 1 つの幽霊型のプロパティから取り出します。同じファイルには、他にもページの URL パラメータや action の入力の型などが生成されます。
 
-これらの型のパターンも、chibivoid と同じく、ルートテーブルで使う Hono の書式のパターンを、ファイル名と同じ形式（`/api/users/[id]` など）に戻したものです。この変換は、`codegen/route-types.ts` の `publicRoutePattern()` がおこないます。
+これらの型のパターンも、chibivoid と同じく、ルートテーブルで使う Hono の書式のパターンを、ファイル名と同じ形式（`/api/users/[id]` など）に戻したものです。この変換は、`shared/route-segment.ts` の `publicRoutePattern()` がおこないます。
 
 また、Void は、chibivoid のように `tsconfig.json` の `include` に型定義を追加するのではなく、`.void/tsconfig.json` を生成し、利用者の `tsconfig.json` に `"extends": "./.void/tsconfig.json"` によりこのファイルを継承してもらうことで、型定義を読み込ませています。`.void/tsconfig.json` は `codegen/project-tsconfig.ts` が生成します。
 

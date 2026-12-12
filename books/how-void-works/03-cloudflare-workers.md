@@ -362,7 +362,7 @@ curl http://localhost:4173/
 
 ## Void の実装
 
-`packages/void/src/plugin-cloudflare.ts` は、`@cloudflare/vite-plugin`（執筆時点では 2.0 のリリース候補版）を包む関数 `cloudflare()` を定義しています。`voidPlugin()` は、メタフレームワークを使わないアプリケーションでこれを呼ぶ際に、次のものを渡しています:
+`packages/void/src/plugin-cloudflare.ts` は、`@cloudflare/vite-plugin` を包む関数 `cloudflare()` を定義しています。`voidPlugin()` は、メタフレームワークを使わないアプリケーションでこれを呼ぶ際に、主に次のものを渡しています:
 
 - `viteEnvironment: { name: 'void_worker' }`（`plugin-worker-environment.ts` の `DEFAULT_WORKER_ENVIRONMENT_NAME`）
 - `config: mergeBindings`（推論したバインディングを、利用者が記述した設定とマージする関数。中身は `plugin-worker-bindings.ts` の `mergeWorkerBindings()`）
