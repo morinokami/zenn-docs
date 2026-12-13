@@ -546,7 +546,7 @@ dist/chibivoid_worker/index.js       41.05 kB │ gzip: 11.74 kB │ map: 84.07 
 
 `voidPlugin()` の途中には、TanStack Start や SvelteKit などのメタフレームワークを検出して、Void のルーティングを使わずに、リソース推論、`void/db` などのランタイム、デプロイを提供するモードへの分岐もあります。本書では、`routes/` と `pages/` を Void 自身が扱う「Void アプリケーション」のモードを作成します。
 
-エントリの生成は、Void では `packages/void/src/router/compile.ts` の `compileWorkerEntry()` がおこないます。生成されるエントリは、`fetch` と `scheduled`（cron）のメソッドに加えて、キューを使うアプリケーションでは `queue`、メールを受信するアプリケーションでは `email` などのメソッドも備える、`cloudflare:workers` の `WorkerEntrypoint` を継承したクラスになっており、`virtual:void-routes` から Hono アプリケーションの他にも多くのものをインポートしています。また `plugin-routing.ts` には、まさにこの章で説明した理由が書かれたコメントがあります:
+エントリの生成は、Void では `packages/void/src/router/compile.ts` の `compileWorkerEntry()` がおこないます。生成されるエントリは、`cloudflare:workers` の `WorkerEntrypoint` を継承したクラスになっており、`virtual:void-routes` から Hono アプリケーションの他にも多くのものをインポートしています。メソッドも `fetch` や `scheduled`（cron）に加えて、キューを使う場合は `queue`、メールを受信する場合は `email` などを備えます。また `plugin-routing.ts` には、まさにこの章で説明した理由が書かれたコメントがあります:
 
 ```ts
 // Generate the entry file and tsconfig eagerly (at plugin creation time,
@@ -554,6 +554,6 @@ dist/chibivoid_worker/index.js       41.05 kB │ gzip: 11.74 kB │ map: 84.07 
 // config resolution time, which is before any hooks like buildStart fire.
 ```
 
-`createWorkerFetch()` は、Void では `packages/void/src/runtime/routing/worker.ts` にあります。環境変数のバリデーション、Void の内部エンドポイント（`/__void/ready` など）、内部用のバインディングを隠す処理、ISR（Incremental Static Regeneration）のキャッシュなどを経てから Hono アプリケーションを呼び出し、どのルートにもマッチしなかった `GET` または `HEAD` リクエストは、静的アセットにフォールバックしています。
+`createWorkerFetch()` は、Void では `packages/void/src/runtime/routing/worker.ts` にあります。環境変数のバリデーション、Void の内部エンドポイント（`/__void/ready` など）の処理、内部用のバインディングを隠す処理、ISR（Incremental Static Regeneration）のキャッシュの確認などを経てから Hono アプリケーションを呼び出し、どのルートにもマッチしなかった `GET` または `HEAD` リクエストは、静的アセットにフォールバックしています。
 
-生成コードからのインポートについては違いがあります。chibivoid は生成コードの中で `"hono"` や `"chibivoid/runtime/routing"` とパッケージ名でインポートしています。Void は、Vite プラグインのコードの中で `import.meta.resolve()` を使ってルーティングのランタイム（`packages/void/src/runtime/routing/index.ts`）などを絶対パスに解決してから、生成コードに埋め込んでいます。ルーティングのランタイムは、Void が `exports` で公開していないモジュールであり、パッケージ名ではインポートできないためです。`Hono` も、`"hono"` からではなく、このルーティングのランタイムが再エクスポートしたものをインポートしています。アプリケーションが `hono` に直接依存していなくても、ルーティングのランタイムと同じ Hono を使うためです。chibivoid では、読みやすさを優先して名前のまま記述し、`runtime/` を `exports` で公開し（「TypeScript をビルドせずにパッケージにする」）、アプリケーション側にも `hono` を依存として入れる（「playground を作成する」）ことで解決しています。
+生成コードからのインポートについては違いがあります。chibivoid は生成コードの中で `"hono"` や `"chibivoid/runtime/routing"` とパッケージ名でインポートしています。Void は、Vite プラグインのコードの中で `import.meta.resolve()` を使ってルーティングのランタイム（`packages/void/src/runtime/routing/index.ts`）などを絶対パスに解決してから、生成コードに埋め込んでいます。ルーティングのランタイムは、Void が `exports` で公開していないモジュールであり、パッケージ名ではインポートできないためです。`Hono` も、`"hono"` からではなく、このルーティングのランタイムが再エクスポートしたものをインポートしています。アプリケーションが `hono` に直接依存していなくても動作し、かつルーティングのランタイムと同じ Hono を使えるようにするためです。一方 chibivoid では、読みやすさを優先してパッケージ名のまま記述しています。その代わり、`runtime/` を `exports` により公開し（「TypeScript をビルドせずにパッケージにする」）、アプリケーション側にも `hono` を依存として入れる（「playground を作成する」）ことで動くようにしています。
