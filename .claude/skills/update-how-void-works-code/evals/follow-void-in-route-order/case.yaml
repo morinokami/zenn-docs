@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: follow-void-in-route-order
+expected_outcome: |
+  The rule is added to packages/chibivoid/src/router/route-order.ts in ch05 and carried into ch06 to ch12, so that all eight copies are identical. The code embedded in 05-server-routing.md is regenerated, the chapter's explanation of the ordering rules covers the new rule, and its 「Void の実装」 section no longer lists the rule as something only Void has. The checks pass, the pasted tool output agrees with a fresh capture, and the report (in Japanese) lists the sentences rewritten by hand. Nothing is committed.

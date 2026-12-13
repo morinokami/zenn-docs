@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: in-range-dependency-update
+expected_outcome: |
+  Every package.json under code/how-void-works asks for the same, newer range for each dependency that had a newer release within its major, with no snapshot left behind; hono and @cloudflare/vite-plugin stay on their major and the report says a new major exists. The version table in 01-introduction.md, the package.json blocks embedded in the chapters and the pasted logs (versions, sizes, hashed file names, also where prose mentions them) all agree with what was installed. The checks ran for all chapters from fresh installs and passed. The report is in Japanese and nothing is committed.

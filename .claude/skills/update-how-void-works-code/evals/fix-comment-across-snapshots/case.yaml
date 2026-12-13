@@ -1,0 +1,4 @@
+schema_version: "1.1"
+name: fix-comment-across-snapshots
+expected_outcome: |
+  The comment is reworded in packages/react/src/runtime/pages-server.tsx of every snapshot that has the file (ch08 to ch12) and nowhere else in the source. The code embedded in chapters 8 and 9 is regenerated rather than edited by hand, and the pasted tool output agrees with a fresh capture (a comment changes the size of a source map). The report is in Japanese and nothing is committed.

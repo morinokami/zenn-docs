@@ -35,14 +35,14 @@ HTML には、JavaScript を読み込む `<script>` タグが 1 つもありま�
 また、そもそもブラウザ用の JavaScript がビルドされていません。第 2 章の「ビルドとプレビュー」のビルドログに `building client environment for production...` と表示されていたように、ブラウザで動くコードは `client` 環境でビルドされます。しかし、先ほどの `npm run build` のログには、Worker 用の `chibivoid_worker` 環境の行しかありません:
 
 ```
-vite v8.4.0 building chibivoid_worker environment for production...
-✓ built in 531ms
+vite v8.4.2 building chibivoid_worker environment for production...
+✓ built in 111ms
 ```
 
 上の出力では、ファイルの一覧を省略しています。一覧には `about-<ハッシュ>.js` のようにページの名前が付いたファイルも並びますが、いずれも `dist/chibivoid_worker/` に出力された Worker 用のコードです。`playground/dist/` を見ても、`chibivoid_worker/` しか見当たらないはずです。そこで、この章の前半では、次の 2 つの対応をおこないます:
 
 1. ブラウザ用のエントリ（`virtual:chibivoid-pages-client`）を、`client` 環境でビルドする
-2. ビルドの際にハッシュが付けられたファイル名（`pages-client-CPbe9WZg.js` など）を、Worker が描画する HTML に埋め込む
+2. ビルドの際にハッシュが付けられたファイル名（`pages-client-DAv_S7Fx.js` など）を、Worker が描画する HTML に埋め込む
 
 ## ブラウザ用の JavaScript をビルドする
 
@@ -97,7 +97,7 @@ vite v8.4.0 building chibivoid_worker environment for production...
 ```json
 {
   "virtual:chibivoid-pages-client": {
-    "file": "assets/pages-client-CPbe9WZg.js",
+    "file": "assets/pages-client-DAv_S7Fx.js",
     "name": "pages-client",
     "src": "virtual:chibivoid-pages-client",
     "isEntry": true,
@@ -110,7 +110,7 @@ vite v8.4.0 building chibivoid_worker environment for production...
     ]
   },
   "pages/users/index.tsx": {
-    "file": "assets/users-sNv0VolW.js",
+    "file": "assets/users-CfVeI9T_.js",
     "name": "users",
     "src": "pages/users/index.tsx",
     "isDynamicEntry": true
@@ -218,7 +218,7 @@ assets: { binding: "ASSETS" },
 ```
 <!-- /diff -->
 
-開発中に返すタグは第 9 章の「コア: ブラウザ用のエントリ」と同じです。一方、本番では最初にページが描画される際に、`loadManifest()` が `env.ASSETS.fetch()` により `/.vite/manifest.json` を読みます。以後は、読み込みに失敗した場合も含めて、その結果を使い回します。`ASSETS` バインディングの `fetch()` には絶対 URL を渡す必要があるため、`request.url` を基準にして URL を組み立てています。そして、マニフェストから `virtual:chibivoid-pages-client` のファイル名を引いて、`<script type="module" src="/assets/pages-client-CPbe9WZg.js"></script>` のようなタグを作成します。
+開発中に返すタグは第 9 章の「コア: ブラウザ用のエントリ」と同じです。一方、本番では最初にページが描画される際に、`loadManifest()` が `env.ASSETS.fetch()` により `/.vite/manifest.json` を読みます。以後は、読み込みに失敗した場合も含めて、その結果を使い回します。`ASSETS` バインディングの `fetch()` には絶対 URL を渡す必要があるため、`request.url` を基準にして URL を組み立てています。そして、マニフェストから `virtual:chibivoid-pages-client` のファイル名を引いて、`<script type="module" src="/assets/pages-client-DAv_S7Fx.js"></script>` のようなタグを作成します。
 
 ### 静的アセットはどう配信されるのか
 
@@ -242,20 +242,20 @@ flowchart LR
 
 ```
 $ npm run build
-vite v8.4.0 building chibivoid_worker environment for production...
-dist/chibivoid_worker/index.js                             542.77 kB │ gzip: 111.97 kB │ map: 954.80 kB
-✓ built in 567ms
-vite v8.4.0 building client environment for production...
+vite v8.4.2 building chibivoid_worker environment for production...
+dist/chibivoid_worker/index.js                             521.67 kB │ gzip: 106.52 kB │ map: 923.46 kB
+✓ built in 166ms
+vite v8.4.2 building client environment for production...
 dist/client/.assetsignore                      0.02 kB
 dist/client/.vite/manifest.json                1.67 kB │ gzip:  0.36 kB
-dist/client/assets/about-B0k_k64Y.js           0.24 kB │ gzip:  0.22 kB
-dist/client/assets/_id_-CC4f9SYS.js            0.30 kB │ gzip:  0.24 kB
-dist/client/assets/layout-kKE9kFhs.js          0.40 kB │ gzip:  0.23 kB
-dist/client/assets/users-sNv0VolW.js           0.54 kB │ gzip:  0.34 kB
-dist/client/assets/runtime-DyrFW3mq.js         0.89 kB │ gzip:  0.46 kB
-dist/client/assets/pages-oTRyNeN9.js           0.89 kB │ gzip:  0.60 kB
-dist/client/assets/pages-client-CPbe9WZg.js  222.44 kB │ gzip: 69.90 kB
-✓ built in 363ms
+dist/client/assets/about-CsbM8k0_.js           0.24 kB │ gzip:  0.22 kB
+dist/client/assets/_id_-DVAGGcZz.js            0.30 kB │ gzip:  0.23 kB
+dist/client/assets/layout-BWBLC205.js          0.40 kB │ gzip:  0.23 kB
+dist/client/assets/users-CfVeI9T_.js           0.54 kB │ gzip:  0.33 kB
+dist/client/assets/runtime-Dafnp8Pt.js         0.89 kB │ gzip:  0.46 kB
+dist/client/assets/pages-CpErvfgf.js           0.89 kB │ gzip:  0.60 kB
+dist/client/assets/pages-client-DAv_S7Fx.js  222.43 kB │ gzip: 69.89 kB
+✓ built in 128ms
 ```
 
 今度は、`chibivoid_worker` 環境と `client` 環境の 2 つがビルドされました。なお、上の出力では、`chibivoid_worker` 環境のファイルの一覧のうち、最後の `index.js` 以外を省略しています。ビルド後の `playground/dist/` は、次のような構成になっています:
@@ -282,7 +282,7 @@ npm run preview
 
 ```sh
 curl -s http://localhost:4173/ | grep -o '<script type="module" src="[^"]*"></script>'
-# <script type="module" src="/assets/pages-client-CPbe9WZg.js"></script>
+# <script type="module" src="/assets/pages-client-DAv_S7Fx.js"></script>
 ```
 
 ハッシュ付きのファイルを読み込む `<script>` タグが表示されるはずです。ブラウザで `http://localhost:4173/` を開くと、ハイドレーション、`Link` による遷移、フォームの送信、「いいね」ボタンが、すべて本番のビルドで動くはずです。第 3 章の「ビルドとプレビュー」で見たように、`vite preview` はビルドした `index.js` をローカルの workerd で動かしています。そのため、デプロイした場合とほぼ同じ状態をローカルで確認することができます。
@@ -544,24 +544,24 @@ Cloudflare のアカウントがない場合でも、`--dry-run` を付ければ
 npm run deploy --workspace playground -- --dry-run
 ```
 
-出力のうち、主な部分を抜き出すと次のようになります（ビルドされたファイルの一覧や、Wrangler が表示するモジュールの表などは省略しています）:
+出力のうち、主な部分を抜き出すと次のようになります（ビルドされたファイルの一覧や、Wrangler が表示するモジュールの表、Cloudflare の新しい CLI である `cf` を案内する警告などは省略しています）:
 
 ```
 > chibivoid deploy --dry-run
 
 [dry-run] wrangler kv namespace create chibivoid-app-kv
-vite v8.4.0 building chibivoid_worker environment for production...
-✓ built in 596ms
-vite v8.4.0 building client environment for production...
-✓ built in 298ms
+vite v8.4.2 building chibivoid_worker environment for production...
+✓ built in 117ms
+vite v8.4.2 building client environment for production...
+✓ built in 139ms
 
- ⛅️ wrangler 4.168.0
+ ⛅️ wrangler 4.173.1
 Using redirected Wrangler configuration.
  - Configuration being used: "dist/chibivoid_worker/wrangler.json"
  - Original user's configuration: "<no user config found>"
  - Deploy configuration file: ".wrangler/deploy/config.json"
 ✨ Read 11 files from the assets directory .../playground/dist/client
-Total Upload: 560.87 KiB / gzip: 117.10 KiB
+Total Upload: 540.28 KiB / gzip: 111.58 KiB
 Your Worker has access to the following bindings:
 Binding                 Resource
 env.KV (local)          KV Namespace

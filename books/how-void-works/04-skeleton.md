@@ -114,8 +114,8 @@ mkdir -p packages/chibivoid/src/router packages/chibivoid/src/runtime
     "./runtime/*": "./src/runtime/*.ts"
   },
   "dependencies": {
-    "@cloudflare/vite-plugin": "^1.70.2",
-    "hono": "^4.13.23"
+    "@cloudflare/vite-plugin": "^1.72.2",
+    "hono": "^5.0.1"
   },
   "peerDependencies": {
     "vite": "^8.0.0"
@@ -381,13 +381,13 @@ mkdir playground
   },
   "dependencies": {
     "chibivoid": "*",
-    "hono": "^4.13.23"
+    "hono": "^5.0.1"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "typescript": "^7.0.2",
-    "vite": "^8.4.0",
-    "wrangler": "^4.168.0"
+    "vite": "^8.4.2",
+    "wrangler": "^4.173.1"
   }
 }
 ```
@@ -523,11 +523,11 @@ export default app;
 
 ```
 $ npm run build
-vite v8.4.0 building chibivoid_worker environment for production...
-✓ 32 modules transformed.
-dist/chibivoid_worker/wrangler.json   1.20 kB │ gzip:  0.63 kB
-dist/chibivoid_worker/index.js       62.15 kB │ gzip: 17.19 kB │ map: 115.42 kB
-✓ built in 61ms
+vite v8.4.2 building chibivoid_worker environment for production...
+✓ 30 modules transformed.
+dist/chibivoid_worker/wrangler.json   1.24 kB │ gzip:  0.64 kB
+dist/chibivoid_worker/index.js       41.05 kB │ gzip: 11.74 kB │ map: 84.07 kB
+✓ built in 29ms
 ```
 
 `chibivoid_worker` 環境のビルド結果が `playground/dist/chibivoid_worker/` に出力されました。`index.js` には、生成したエントリと Hono アプリケーション、そして Hono 本体がバンドルされています。ビルドでも同じ `resolveId`/`load` が呼ばれるため、仮想モジュールはそのまま動きます。
