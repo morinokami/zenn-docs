@@ -536,7 +536,7 @@ if (bindings.needsKV && !hasBinding(resolved.kv_namespaces, kvName)) {
 
 利用者が `void.config.ts` に自分でバインディング（実際の ID など）を記述している場合はそちらを優先し、記述していない場合にだけ仮のバインディングを追加しています。また、`inference.bindings` という設定により、バインディングの名前を変えることもできます。
 
-`env` の取り出しは、`packages/void/src/runtime/env/runtime.ts` と `env/raw.ts` が担当しています。`withRuntimeEnv()` と `requireRuntimeBinding()` という名前も、chibivoid と同じです。ただし、Void は `AsyncLocalStorage` を、`Symbol.for('void.envContext.v1')` をキーとして `globalThis` に保存しています。Vite の依存の事前バンドル（第 2 章の「HMR と依存の事前バンドル」）などにより同じモジュールが 2 回評価されても、同じ `AsyncLocalStorage` を使うためです。
+`env` の取り出しは、`packages/void/src/runtime/env/` にある `runtime.ts`、`raw.ts`、`current.ts` が担当しています。`withRuntimeEnv()` と `requireRuntimeBinding()` という名前も、chibivoid と同じです。ただし、Void は `AsyncLocalStorage` を、`Symbol.for('void.envContext.v1')` をキーとして `globalThis` に保存しています。Vite の依存の事前バンドル（第 2 章の「HMR と依存の事前バンドル」）などにより同じモジュールが 2 回評価されても、同じ `AsyncLocalStorage` を使うためです。
 
 Void は、`AsyncLocalStorage` を使うためのフラグも自動で追加します。`voidPlugin()` は、`packages/void/src/cli/wrangler.ts` の `normalizeWranglerCompatibilityFlags()` により、`compatibility_flags` に `nodejs_compat` も `nodejs_als` もなければ `nodejs_als` を追加します。認証、PostgreSQL や MySQL、Sandbox SDK を使うアプリケーションでは、他の Node.js の API も必要になるため、代わりに `nodejs_compat` を追加します。`void init` が `void.config.ts` に書き込む `compatibility_date` は、デフォルトでは `2026-03-24`（`LATEST_KNOWN_COMPAT_DATE`）です。この日付は `nodejs_compat` がデフォルトで有効になる `2026-08-04` より前であるため、Void では chibivoid とは異なり、`AsyncLocalStorage` を使うためにフラグが必要になります。
 

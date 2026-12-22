@@ -561,4 +561,4 @@ flowchart TB
 - [フックのフィルター](https://vite.dev/guide/api-plugin#hook-filters): `resolveId: { filter: { id: /.../ }, handler(id) { ... } }` のように、どの ID の場合にだけフックを呼ぶかを正規表現により宣言しています。Rolldown は Rust で書かれているため、フィルターに合わない ID では JavaScript の関数を呼び出すこと自体を省略でき、速くなります。本書では読みやすさを優先して、普通の関数のかたちで記述します
 - `\0` の有無: `virtual:void-routes` などは `\0` の付かないそのままの ID に解決される一方、Pages のプラグイン（`packages/void/src/pages/plugin.ts`）は `'\0' + id` を返しています。本書ではすべて `\0` 付きに統一します
 
-Void では、ファイルの変更を監視して仮想モジュールを無効化する処理も、`plugin-routing.ts` の `configureServer` にあります。本書では第 6 章で、この章の `notes-plugin.ts` と同じ考え方により実装します。
+Void では、ファイルの変更を受け取って仮想モジュールを無効化する処理も、`plugin-routing.ts` の `configureServer` にあります。ただし、`server.watcher` のイベントの購読は `packages/void/src/project/index.ts` の `onProjectChange()` に共通化されており、各プラグインはこの関数により変更の通知を受け取ります。本書では第 6 章で、この章の `notes-plugin.ts` と同じ考え方により実装します。
