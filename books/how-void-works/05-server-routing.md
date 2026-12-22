@@ -768,7 +768,7 @@ curl -i -X POST http://localhost:5173/api/hello
 
 - `parse-filename.ts`: `.dev`/`.prod` の接尾辞により、開発中だけ、または本番だけのルートを作成することができます。また、`~[username]` のように固定の文字列とパラメータを組み合わせたセグメントや、WebSocket のルート（`.ws.ts`）の解析もおこなっています
 - `route-order.ts`: ほぼ同じアルゴリズムですが、「セグメントがすべて固定のルートを最優先する」というルールが加わっています。また、固定の文字列とパラメータを組み合わせたセグメントは、固定の文字列と `:param` の間の優先順位になります
-- `detect-exports.ts`: 同じく `parseSync()` を使っていますが、`module.staticExports` ではなく、AST（`program.body`）を自分でたどってエクスポートを調べています
+- `detect-exports.ts`: HTTP メソッド名のエクスポートを選び出すだけの短いファイルで、解析そのものは `packages/void/src/shared/module-exports.ts` の `readModuleExports()` に任せています。そこでは、chibivoid と同じく `parseSync()` を使っていますが、`module.staticExports` ではなく、AST（`program.body`）を自分でたどってエクスポートを調べています
 - `scan.ts`: スキャン結果には、ルート以外にも cron、キュー、メール、WebSocket などが含まれます。これらのスキャンは `packages/void/src/application-analysis.ts` がまとめておこない、その結果はアプリケーション全体の解析結果として共有されます
 - `compile.ts`: `compileRouteTable()` は、ルートの他にも、認証、WebSocket、キュー、cron、メール、マイグレーション、Void の内部エンドポイント（`/__void/*`）など、多くの機能のコードを生成します
 

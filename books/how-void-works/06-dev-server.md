@@ -160,7 +160,7 @@ flowchart LR
 
 ### なぜすべての環境を対象にするのか
 
-第 2 章の `notes` プラグインは、`server.environments.client` だけを対象にしていました。しかし、`virtual:chibivoid-routes` は、ブラウザ用の `client` 環境ではなく、Worker 用の `chibivoid_worker` 環境で読み込まれています。そこで、どの環境で読み込まれているかを気にしなくて済むように、`server.environments` のすべての環境に対して同じ処理をおこなっています。Void も同じ書き方をしています。
+第 2 章の `notes` プラグインは、`server.environments.client` だけを対象にしていました。しかし、`virtual:chibivoid-routes` は、ブラウザ用の `client` 環境ではなく、Worker 用の `chibivoid_worker` 環境で読み込まれています。そこで、どの環境で読み込まれているかを気にしなくて済むように、`server.environments` のすべての環境に対して同じ処理をおこなっています。Void も、すべての環境をループして仮想モジュールを無効化しています（ただし、`full-reload` は送りません。理由は「Void の実装」で触れます）。
 
 ### `full-reload` を送ると Worker 側で何が起きるのか
 
@@ -184,7 +184,7 @@ Worker 側では、`full-reload` を受け取ったモジュールランナー�
 
 続いて、ミドルウェアを実装しましょう。ミドルウェアは、ルートのハンドラーの前後で動く関数です。ログ出力、認証、ヘッダーの付与など、多くのルートに共通する処理を記述するために使います。
 
-Void では、`middleware/` に置いたファイルが[グローバルミドルウェア](https://void.cloud/guide/server-routing#global-middleware)（すべてのリクエストで動くミドルウェア）になります。グローバルミドルウェアは、ファイル名の先頭に付けた数字の小さい順に実行されます:
+Void では、`middleware/` に置いたファイルが[グローバルミドルウェア](https://void.cloud/guide/server-routing#global-middleware)（デフォルトではすべてのパスで動くミドルウェア）になります。グローバルミドルウェアは、ファイル名の先頭に付けた数字の小さい順に実行されます:
 
 ```
 middleware/
@@ -414,7 +414,7 @@ curl -i http://localhost:5173/api/time
 `packages/void/src/plugin-routing.ts` の `configureServer` にある `handleFileChange()` が、この章の `onFileEvent()` にあたります。考え方は同じですが、次のような違いがあります:
 
 - 作り直すかどうかの判定: スキャン結果だけでなく、認証の設定ファイルなど、本書で扱わないファイルの変更も見ています。比較には、入力を JSON にする `routeInputsKey()` などを使っています
-- `full-reload` を送る条件: ルートテーブルについては、ファイルの追加・削除（構造の変化）の場合だけ送り、中身の変更では無効化だけにしています。コメントには、中身の変更のたびに読み直すと React の SSR でモジュールが二重に読み込まれることがある、と理由が書かれています
+- `full-reload` の有無: Void は、ルートテーブルのために `full-reload` を送ることはなく、ファイルの追加・削除でも中身の変更でも、仮想モジュールの無効化だけをおこないます。仮想モジュールを無効化すると、それをインポートしている Worker のエントリも無効化されるため、次のリクエストで新しいルートテーブルが読み込まれます。`invalidateRouteModule()` のコメントには、`full-reload` を送ると、処理中のリクエストが残っていても依存を含むすべてのモジュールが評価し直され、描画の途中のページが 2 つ目の React を読み込んでエラーになる、と理由が書かれています
 - ページの仮想モジュール: `pages/` の構造が変わった場合は、Pages 用の仮想モジュール（第 8・9 章で作成するもの）もまとめて無効化しています
 
 ミドルウェアについては、`packages/void/src/router/scan.ts` の `parseMiddlewareDefinitions()` が先頭の数字を `order` として取り出して並べ、`compile.ts` の `compileRouteTable()` が `import middleware0 from "..."` と `app.use(middleware0)` を生成しています。生成されるコードは、chibivoid とほとんど同じです。ただし、Void は先頭の数字を数値として比べるため、`01.` のように桁数をそろえる必要はありません。

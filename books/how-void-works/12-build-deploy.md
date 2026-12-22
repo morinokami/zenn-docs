@@ -636,4 +636,4 @@ Void では、`packages/void/src/runtime/routing/assets.ts` の `createManifestL
 
 また、マイグレーションの段階で呼び出される `cli/deploy-cloudflare-migrate.ts` の `prepareCloudflareWorkerMigrations()` は、マイグレーションの準備までをおこないます。データベースの変更を実際に適用するのは公開の段階で、`activateCloudflareVersion()` が Worker をアップロードする直前です。
 
-なお、Void は Cloudflare の操作に Wrangler ではなく `cf` という CLI を使っています。KV ネームスペースや D1 データベースの作成では、`cf` が出力する JSON を読んでおり、chibivoid とは異なり、表示用の文字列から ID を探すことはしません。
+なお、Void は Cloudflare の操作に Wrangler などの CLI を使わず、Cloudflare の REST API を `fetch()` により直接呼び出しています（`cli/cloudflare-executor.ts` の `executeCloudflareOperation()`）。KV ネームスペースや D1 データベースの作成では、API が返す JSON から ID を読み取っており、chibivoid とは異なり、表示用の文字列から ID を探すことはしません。
