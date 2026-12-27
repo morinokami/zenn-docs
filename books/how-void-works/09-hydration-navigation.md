@@ -503,7 +503,7 @@ startReactPages({ components, layoutTree });
 +    "./pages-client": "./src/runtime/pages-client.tsx"
    },
    "dependencies": {
-     "@vitejs/plugin-react": "^6.3.1"
+     "@vitejs/plugin-react": "^6.4.0"
 ```
 <!-- /diff -->
 

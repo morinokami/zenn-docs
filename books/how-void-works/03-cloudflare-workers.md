@@ -102,12 +102,12 @@ cd workers-basics
     "preview": "vite preview"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.2",
-    "@cloudflare/workers-types": "^5.20261210.1",
+    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/workers-types": "^5.20261223.1",
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2",
-    "wrangler": "^4.173.1"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
   }
 }
 ```
@@ -303,11 +303,11 @@ KV のデータは `.wrangler/state/v3/kv` に保存されているため、開�
 
 ```
 $ npm run build
-vite v8.4.2 building worker environment for production...
+vite v8.4.6 building worker environment for production...
 ✓ 5 modules transformed.
-dist/worker/wrangler.json  1.27 kB │ gzip: 0.65 kB
+dist/worker/wrangler.json  1.29 kB │ gzip: 0.67 kB
 dist/worker/index.js       0.86 kB │ gzip: 0.59 kB │ map: 1.71 kB
-✓ built in 16ms
+✓ built in 21ms
 ```
 
 `building worker environment` と表示されている通り、ビルドも環境ごとにおこなわれます。出力先は環境の名前（`worker`）と同じ `dist/worker/` です:

@@ -768,7 +768,7 @@ mkdir -p packages/react/src/runtime
     "./pages-server": "./src/runtime/pages-server.tsx"
   },
   "dependencies": {
-    "@vitejs/plugin-react": "^6.3.1"
+    "@vitejs/plugin-react": "^6.4.0"
   },
   "peerDependencies": {
     "chibivoid": "*",
@@ -1026,18 +1026,18 @@ export function useParams(): Record<string, string> {
    "dependencies": {
 +    "@chibivoid/react": "*",
      "chibivoid": "*",
--    "hono": "^5.0.1"
-+    "hono": "^5.0.1",
+-    "hono": "^5.0.6"
++    "hono": "^5.0.6",
 +    "react": "^19.3.1",
 +    "react-dom": "^19.3.1"
    },
    "devDependencies": {
      "@types/node": "^26.6.12",
-+    "@types/react": "^19.3.3",
++    "@types/react": "^19.3.4",
 +    "@types/react-dom": "^19.3.0",
-     "typescript": "^7.0.2",
-     "vite": "^8.4.2",
-     "wrangler": "^4.173.1"
+     "typescript": "^7.1.2",
+     "vite": "^8.4.6",
+     "wrangler": "^4.177.0"
 ```
 <!-- /diff -->
 

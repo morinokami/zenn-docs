@@ -75,8 +75,8 @@ cd vite-basics
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
-    "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6"
   }
 }
 ```
@@ -127,7 +127,7 @@ list.innerHTML = "<li>まだメモはありません</li>";
 ```
 $ npm run dev
 
-  VITE v8.4.2  ready in 111 ms
+  VITE v8.4.6  ready in 168 ms
 
   ➜  Local:   http://localhost:5173/
 ```
@@ -497,15 +497,15 @@ HMR は、変更の影響を受けるモジュールだけを差し替えて、�
 
 ```
 $ npm run build
-vite v8.4.2 building client environment for production...
+vite v8.4.6 building client environment for production...
 [notes] "client" 環境でモジュールを生成します
 ✓ 5 modules transformed.
 dist/index.html                0.27 kB │ gzip: 0.22 kB
-dist/assets/index-CAaqpRjc.js  0.92 kB │ gzip: 0.55 kB
-✓ built in 30ms
+dist/assets/index-836ABHQq.js  0.91 kB │ gzip: 0.55 kB
+✓ built in 48ms
 ```
 
-`dist/assets/index-<ハッシュ>.js` に、`src/main.ts` と仮想モジュールの中身が 1 つにまとめられています。ビルドでも同じプラグインの `resolveId` と `load` が呼ばれるため、仮想モジュールはそのまま動きます。ファイル名の `CAaqpRjc` の部分はファイルの中身から計算したハッシュで、中身が変わると名前も変わります。こうしておくことで、ブラウザに長期間キャッシュさせても、更新時には新しいファイルが読まれます（第 12 章で、このハッシュ付きのファイル名を、サーバーが描画する HTML にどうやって埋め込むかについて扱います）。
+`dist/assets/index-<ハッシュ>.js` に、`src/main.ts` と仮想モジュールの中身が 1 つにまとめられています。ビルドでも同じプラグインの `resolveId` と `load` が呼ばれるため、仮想モジュールはそのまま動きます。ファイル名の `836ABHQq` の部分はファイルの中身から計算したハッシュで、中身が変わると名前も変わります。こうしておくことで、ブラウザに長期間キャッシュさせても、更新時には新しいファイルが読まれます（第 12 章で、このハッシュ付きのファイル名を、サーバーが描画する HTML にどうやって埋め込むかについて扱います）。
 
 ビルド結果は次のコマンドにより確認できます:
 

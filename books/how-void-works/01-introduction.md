@@ -199,11 +199,11 @@ flowchart LR
 | --- | --- |
 | vite | 8.4 |
 | @cloudflare/vite-plugin | 1.72 |
-| wrangler | 4.173 |
+| wrangler | 4.177 |
 | hono | 5.0 |
 | react / react-dom | 19.3 |
-| @vitejs/plugin-react | 6.3 |
-| typescript | 7.0 |
+| @vitejs/plugin-react | 6.4 |
+| typescript | 7.1 |
 
 ### 前提知識
 
