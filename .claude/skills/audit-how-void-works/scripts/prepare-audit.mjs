@@ -1945,7 +1945,7 @@ const walkCode = (dir, relative) => {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
       // Installed dependencies and build output are not part of the book.
-      if (!/^(?:node_modules|dist|\.wrangler|\.chibivoid|\.git)$/.test(entry.name)) walkCode(join(dir, entry.name), `${relative}${entry.name}/`);
+      if (!/^(?:node_modules|dist|\.cloudflare|\.wrangler|\.chibivoid|\.git)$/.test(entry.name)) walkCode(join(dir, entry.name), `${relative}${entry.name}/`);
     } else if (entry.isFile()) chibivoidPaths.add(`${relative}${entry.name}`.replace(/^ch\d+\//, ''));
   }
 };

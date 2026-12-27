@@ -322,7 +322,7 @@ chibivoid では、`middleware/` のファイルをファイル名の数字の�
 
 <!-- diff: code/how-void-works/ch05/packages/chibivoid/src/index.ts code/how-void-works/ch06/packages/chibivoid/src/index.ts -->
 ```diff ts:packages/chibivoid/src/index.ts
-@@ -49,5 +49,5 @@
+@@ -51,5 +51,5 @@
  
  // アプリケーションのコードから `import { defineHandler } from "chibivoid"` と記述することができるように再エクスポートする。
  // （Worker の中ではこの index.ts ではなく runtime/handler.ts に差し替えられる）

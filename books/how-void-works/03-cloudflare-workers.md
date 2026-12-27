@@ -7,9 +7,9 @@ Void のアプリケーションは、デフォルトでは Cloudflare Workers �
 ## この章のゴール
 
 - Cloudflare Workers の実行モデル（`fetch` ハンドラーと `env`）を理解する
-- workerd、Miniflare、Wrangler の関係を整理する
+- workerd、Miniflare、`cf` の関係を整理する
 - `@cloudflare/vite-plugin` が、Vite の「Worker 用の環境」の中で Worker を動かしていることを確かめる
-- アプリケーションのビルド時に出力される `index.js` と `wrangler.json` の役割を理解する
+- アプリケーションのビルド時に出力される `index.js` と `worker.config.json` の役割を理解する
 
 ## Cloudflare Workers とは何か
 
@@ -37,9 +37,9 @@ export default {
 
 ### 3. ランタイムの挙動を日付で固定する
 
-Workers のランタイムは継続的に更新されていますが、勝手に挙動が変わると既存の Worker が壊れてしまう可能性があります。そこで、設定の [`compatibility_date`](https://developers.cloudflare.com/workers/configuration/compatibility-dates/) に日付を指定しておくと、Worker をその日付時点の挙動に固定することができます。また [`compatibility_flags`](https://developers.cloudflare.com/workers/configuration/compatibility-flags/) により、個別の機能を有効化できます。たとえば `nodejs_compat` を付けると Node.js 互換の API を利用できるようになります。ただし、多くのフラグにはデフォルトで有効になる日付が決まっており、`nodejs_compat` は、`compatibility_date` が `2026-08-04` 以降であれば[デフォルトで有効になります](https://developers.cloudflare.com/workers/runtime-apis/nodejs/)。本書では `compatibility_date` を `2026-10-01` にしているため、第 7 章で使う `node:async_hooks` の `AsyncLocalStorage` も、フラグを付けずに使うことができます。
+Workers のランタイムは継続的に更新されていますが、勝手に挙動が変わると既存の Worker が壊れてしまう可能性があります。そこで、設定の [`compatibilityDate`](https://developers.cloudflare.com/workers/configuration/compatibility-dates/) に日付を指定しておくと、Worker をその日付時点の挙動に固定することができます。また [`compatibilityFlags`](https://developers.cloudflare.com/workers/configuration/compatibility-flags/) により、個別の機能を有効化できます。たとえば `nodejs_compat` を付けると Node.js 互換の API を利用できるようになります。ただし、多くのフラグにはデフォルトで有効になる日付が決まっており、`nodejs_compat` は、`compatibilityDate` が `2026-08-04` 以降であれば[デフォルトで有効になります](https://developers.cloudflare.com/workers/runtime-apis/nodejs/)。本書では `compatibilityDate` を `2026-10-01` にしているため、第 7 章で使う `node:async_hooks` の `AsyncLocalStorage` も、フラグを付けずに使うことができます。
 
-## workerd、Miniflare、Wrangler
+## workerd、Miniflare、`cf`
 
 Workers の周辺には似た名前のツールがいくつか出てくるため、ここで整理しておきます:
 
@@ -47,7 +47,9 @@ Workers の周辺には似た名前のツールがいくつか出てくるため
 | --- | --- |
 | [workerd](https://github.com/cloudflare/workerd) | Workers の本番環境でも使われているランタイム（実行エンジン）。オープンソースで、ローカルでも動かすことができる |
 | [Miniflare](https://developers.cloudflare.com/workers/testing/miniflare/) | workerd を使って、KV や D1 などのバインディングまで含めた Workers の環境をローカルで再現するシミュレーター |
-| [Wrangler](https://developers.cloudflare.com/workers/wrangler/) | Workers の公式 CLI。`wrangler dev`（ローカル実行）、`wrangler deploy`（デプロイ）、`wrangler kv namespace create`（リソース作成）など。設定ファイルは `wrangler.jsonc`（`wrangler.json` や `wrangler.toml` でもよい） |
+| [`cf`](https://developers.cloudflare.com/cf/) | Cloudflare の公式 CLI。`cf dev`（ローカル実行）、`cf deploy`（デプロイ）、`cf kv namespaces create`（リソース作成）など。設定ファイルは `cloudflare.config.ts` |
+
+Workers の CLI としては、`cf` より前からある [Wrangler](https://developers.cloudflare.com/workers/wrangler/) も使われています。Wrangler の設定ファイルは `wrangler.jsonc` で、`compatibility_date` や `kv_namespaces` のように、項目の名前や書き方が `cloudflare.config.ts` とは異なります。本書では `cf` を使いますが、Void の設定は Wrangler の形式に沿っているため、「Void の実装」には Wrangler の形式の名前も出てきます。
 
 以前は `wrangler dev` によりローカル実行するのが一般的でしたが、フロントエンドを Vite で開発している場合は、Vite の開発サーバーと Wrangler を別々に動かす必要がありました。それを 1 つにまとめたのが、次に紹介する Cloudflare の Vite プラグインです。
 
@@ -77,7 +79,7 @@ sequenceDiagram
 
 開発中から本番と同じ workerd の上でコードが動くため、「ローカルでは動いたのに本番では動かない」という事態が起きにくくなります。Void はこのプラグインを内部で使っており、`void dev` のような独自の開発サーバーはもっていません。Void のアプリケーションは、Vite の開発サーバーの上でそのまま動きます。
 
-ビルドでは、Worker のコードをバンドルし、デプロイに必要な設定を `wrangler.json` として一緒に出力します。`wrangler deploy` は、その出力をそのまま Cloudflare にアップロードできます。
+ビルドでは、Worker のコードをバンドルし、デプロイに必要な設定を `worker.config.json` として一緒に出力します。`cf deploy` は、その出力をそのまま Cloudflare にアップロードできます。
 
 ## Worker を動かしてみる
 
@@ -102,12 +104,12 @@ cd workers-basics
     "preview": "vite preview"
   },
   "devDependencies": {
-    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "@cloudflare/workers-types": "^5.20261223.1",
     "@types/node": "^26.6.12",
+    "cf": "^1.4.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6",
-    "wrangler": "^4.177.0"
+    "vite": "^8.4.6"
   }
 }
 ```
@@ -116,7 +118,7 @@ cd workers-basics
 ここでは次の点を押さえておいてください:
 
 - `@cloudflare/vite-plugin` が Cloudflare の Vite プラグインです
-- `wrangler` はビルドしたものをデプロイする際に使います（この章ではデプロイまではしません）
+- `cf` はビルドしたものをデプロイする際に使います（この章ではデプロイまではしません）
 - `@cloudflare/workers-types` は、`KVNamespace` などの Workers の型定義です
 
 パッケージをインストールしておきます:
@@ -217,13 +219,15 @@ export default defineConfig({
     cloudflare({
       // Worker を動かす Vite 環境の名前
       viteEnvironment: { name: "worker" },
-      // 本来 wrangler.jsonc に記述する Worker の設定を、ここで直接指定できる
-      config: {
-        name: "workers-basics",
-        main: "./src/worker.ts",
-        compatibility_date: "2026-10-01",
-        kv_namespaces: [{ binding: "KV", id: "local" }],
-      },
+      // 本来 cloudflare.config.ts に記述する Worker の設定を、ここで直接指定できる
+      config: () => ({
+        worker: {
+          name: "workers-basics",
+          entrypoint: "./src/worker.ts",
+          compatibilityDate: "2026-10-01",
+          env: { KV: { type: "kv", id: "local" } },
+        },
+      }),
     }),
   ],
 });
@@ -233,9 +237,9 @@ export default defineConfig({
 ここでのポイントは、`cloudflare()` に渡しているオプションです:
 
 - `viteEnvironment: { name: "worker" }`: Worker 用の Vite 環境の名前です
-- `config`: 本来は `wrangler.jsonc` に記述する Worker の設定を、ここで直接指定しています。`main` が Worker のエントリファイル、`kv_namespaces` が KV のバインディングです
+- `config`: 設定全体を返す関数です。本来は `cloudflare.config.ts` に記述する Worker の設定を、ここで直接指定しています。`worker` の `entrypoint` が Worker のエントリファイル、`env` がバインディングです。`env` に `KV: { type: "kv", ... }` と記述すると、KV を `env.KV` として使うことができます
 
-`kv_namespaces` の `id: "local"` に注目してください。本番の KV ネームスペース（KV の 1 つの保存領域）には Cloudflare が発行した ID が必要ですが、ローカルの Miniflare では ID は何でもよいため、仮の値を入れています。
+KV のバインディングの `id: "local"` に注目してください。本番の KV ネームスペース（KV の 1 つの保存領域）には Cloudflare が発行した ID が必要ですが、ローカルの Miniflare では ID は何でもよいため、仮の値を入れています。
 
 Void にとって重要なことは、設定ファイルに記述する代わりに、プログラムで設定を組み立てて渡すことができるという点です。Void はソースコードを解析した結果から、この `config` を自動で組み立てています（第 4・7 章）。
 
@@ -291,7 +295,7 @@ curl http://localhost:5173/count
 # {"count":2}
 ```
 
-KV のデータは `.wrangler/state/v3/kv` に保存されているため、開発サーバーを再起動しても値は残ります。
+KV のデータは `.cloudflare/state/v3/kv` に保存されているため、開発サーバーを再起動しても値は残ります。
 
 :::message
 起動時に ``Unable to fetch the `Request.cf` object!`` という警告が出ることがあります。`request.cf`（リクエスト元の国などの情報）の値を Cloudflare から取得できなかったという意味で、ネットワークが制限された環境では表示されます。動作には影響しません。
@@ -305,38 +309,29 @@ KV のデータは `.wrangler/state/v3/kv` に保存されているため、開�
 $ npm run build
 vite v8.4.6 building worker environment for production...
 ✓ 5 modules transformed.
-dist/worker/wrangler.json  1.29 kB │ gzip: 0.67 kB
-dist/worker/index.js       0.86 kB │ gzip: 0.59 kB │ map: 1.71 kB
+.cloudflare/output/v1/workers/default/bundle/index.js  0.83 kB │ gzip: 0.56 kB
 ✓ built in 21ms
 ```
 
-`building worker environment` と表示されている通り、ビルドも環境ごとにおこなわれます。出力先は環境の名前（`worker`）と同じ `dist/worker/` です:
+`building worker environment` と表示されている通り、ビルドも環境ごとにおこなわれます。出力先は、第 2 章の `dist/` ではなく `.cloudflare/output/v1/` です。その中の `workers/default/` に、Worker のコードと設定が出力されます:
 
-- `index.js`: バンドルされた Worker のコード。仮想モジュールの中身も含まれています
-- `wrangler.json`: デプロイ用の設定。`vite.config.ts` で渡した `config` をもとに、Cloudflare のプラグインが出力したものです
+- `bundle/index.js`: バンドルされた Worker のコード。仮想モジュールの中身も含まれています
+- `worker.config.json`: デプロイ用の設定。`vite.config.ts` で渡した `config` をもとに、Cloudflare のプラグインが出力したものです
 
-`wrangler.json` の中身を一部だけ抜き出すと、次のようになっています:
+`worker.config.json` の中身を整形すると、次のようになっています:
 
 ```json
 {
   "name": "workers-basics",
-  "main": "index.js",
-  "compatibility_date": "2026-10-01",
-  "compatibility_flags": [],
-  "kv_namespaces": [{ "binding": "KV", "id": "local" }],
-  "no_bundle": true
+  "compatibilityDate": "2026-10-01",
+  "env": { "KV": { "type": "kv", "id": "local" } },
+  "manifest": { "type": "partial", "mainModule": "index.js", "modules": {} }
 }
 ```
 
-`no_bundle: true` は「バンドルは Vite が済ませたため、Wrangler はもうバンドルしなくてよい」という意味です。
+`entrypoint` がなくなり、代わりに `manifest` が追加されています。`mainModule` は、`bundle/` の中のどのファイルが Worker のエントリかを表わします。
 
-また、ビルドすると `.wrangler/deploy/config.json` というファイルも作られます:
-
-```json
-{"configPath":"../../dist/worker/wrangler.json","auxiliaryWorkers":[]}
-```
-
-これは Wrangler に「設定ファイルは `dist/worker/wrangler.json` を使って」と伝える[リダイレクト設定](https://developers.cloudflare.com/workers/wrangler/configuration/#generated-wrangler-configuration)です。このおかげで、プロジェクトのルートで引数なしに `npx wrangler deploy` を実行するだけで、ビルド結果がデプロイされます（第 12 章で使用します）。
+`cf` は、この `.cloudflare/output/v1/` の中身を読み取ってデプロイします。プロジェクトのルートで [`npx cf deploy --prebuilt`](https://developers.cloudflare.com/cf/projects/#deploy-a-prebuilt-build) を実行すると、ビルド結果がそのままデプロイされます（第 12 章で使用します）。`--prebuilt` は「ビルドは Vite が済ませたため、`cf` はもうビルドしなくてよい」という意味です。付けずに実行すると、`cf` は `cloudflare.config.ts` がないこのプロジェクトを自動で設定しようとするため、注意してください。
 
 ビルド結果をローカルの workerd で動かすには、`vite preview` を使います:
 
@@ -349,7 +344,7 @@ curl http://localhost:4173/
 `vite preview` も、Cloudflare のプラグインのおかげで、ビルド済みの `index.js` を Node.js ではなく workerd で実行します。そのため、デプロイする前に、本番に近い状態でビルド結果の動作をローカルで確かめることができます。第 12 章でも、chibivoid のビルド結果を `vite preview` により確かめます。
 
 :::message
-ここで `npx wrangler deploy` を実行するとデプロイを試すことができますが、KV の `id` が仮の値（`local`）のままであるため失敗します。Cloudflare 上に KV ネームスペースを作ってその ID を設定に記述するか、`id` を省略して、デプロイ時に Wrangler の自動プロビジョニング（[automatic provisioning](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning)）で作らせる必要があります。chibivoid では、この「リソースを作って ID を設定に入れる」作業を、第 12 章で作る `chibivoid deploy` が自前でおこないます。
+ここで `npx cf deploy --prebuilt` を実行するとデプロイを試すことができますが、KV の `id` が仮の値（`local`）のままであるため失敗します。Cloudflare 上に KV ネームスペースを作ってその ID を設定に記述するか、`id` を省略して、[デプロイ時に `cf` に自動で作らせる](https://developers.cloudflare.com/cf/projects/#deploy)必要があります。chibivoid では、この「リソースを作って ID を設定に入れる」作業を、第 12 章で作る `chibivoid deploy` が自前でおこないます。
 :::
 
 ## まとめ
@@ -357,8 +352,8 @@ curl http://localhost:4173/
 - Worker のエントリファイルは、基本的に「`fetch(request, env, ctx)` をもつオブジェクト」をデフォルトエクスポートする。`fetch` は、リソースを `env` のバインディングとして受け取る
 - バインディングは設定で宣言するもので、実行中に増やすことはできない
 - `@cloudflare/vite-plugin` は Vite に Worker 用の環境を追加し、開発中もビルド後も workerd 上でコードを実行する
-- Worker の設定は `wrangler.jsonc` に記述する代わりに、`cloudflare({ config })` によりプログラムから渡すことができる
-- ビルドすると、Worker のコードと `wrangler.json` が `dist/<環境名>/` に出力される
+- Worker の設定は `cloudflare.config.ts` に記述する代わりに、`cloudflare({ config })` によりプログラムから渡すことができる
+- ビルドすると、Worker のコードと `worker.config.json` が `.cloudflare/output/v1/` に出力される
 
 ## Void の実装
 
@@ -368,5 +363,7 @@ curl http://localhost:4173/
 - `config: mergeBindings`（推論したバインディングを、利用者が記述した設定とマージする関数。中身は `plugin-worker-bindings.ts` の `mergeWorkerBindings()`）
 
 Void ではさらに、Worker のビルド出力先を `dist/ssr` に変える設定（`createDefaultWorkerEnvironmentPlugin()`）も加わっています。
+
+また、Void も `@cloudflare/vite-plugin` の 2 系を使っていますが、設定とビルド結果については Wrangler の形式を保っています。`cloudflare()` は、`main` や `kv_namespaces` などの Wrangler の形式の設定を、`toNativeCloudflareConfig()` により `cloudflare.config.ts` の形式に変換してからプラグインに渡します。そしてビルドの最後に、`.cloudflare/output/v1/` に出力された Worker のコードと静的アセットを `dist/ssr` と `dist/client` にコピーし、`dist/ssr` に `wrangler.json` を書き出します。
 
 次の章から、いよいよ chibivoid を作り始めます。Worker 用の環境名は、Void の `void_worker` にならって `chibivoid_worker` を使っていきます。

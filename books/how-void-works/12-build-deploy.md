@@ -39,14 +39,14 @@ vite v8.4.6 building chibivoid_worker environment for production...
 ✓ built in 89ms
 ```
 
-上の出力では、ファイルの一覧を省略しています。一覧には `about-<ハッシュ>.js` のようにページの名前が付いたファイルも並びますが、いずれも `dist/chibivoid_worker/` に出力された Worker 用のコードです。`playground/dist/` を見ても、`chibivoid_worker/` しか見当たらないはずです。そこで、この章の前半では、次の 2 つの対応をおこないます:
+上の出力では、ファイルの一覧を省略しています。一覧には `about-<ハッシュ>.js` のようにページの名前が付いたファイルも並びますが、いずれも `bundle/` に出力された Worker 用のコードです。`playground/.cloudflare/output/v1/workers/default/` を見ても、`bundle/` と `worker.config.json` しか見当たらないはずです。そこで、この章の前半では、次の 2 つの対応をおこないます:
 
 1. ブラウザ用のエントリ（`virtual:chibivoid-pages-client`）を、`client` 環境でビルドする
 2. ビルドの際にハッシュが付けられたファイル名（`pages-client-CxN9Ifep.js` など）を、Worker が描画する HTML に埋め込む
 
 ## ブラウザ用の JavaScript をビルドする
 
-第 3 章の「ビルドとプレビュー」で見たように、Vite 6 以降のビルドは環境ごとにおこなわれます。Cloudflare のプラグインは、`builder.buildApp` オプションを設定して、ビルドの手順を制御しています。このプラグインは、Worker の環境をビルドした後、`client` 環境に入力（エントリ）があれば `client` 環境もビルドして `dist/client/` に出力し、Worker の静的アセット（「マニフェストを Worker から読む」）として配信されるように設定します。
+第 3 章の「ビルドとプレビュー」で見たように、Vite 6 以降のビルドは環境ごとにおこなわれます。Cloudflare のプラグインは、[`buildApp` フック](https://vite.dev/guide/api-environment-frameworks#the-buildapp-plugin-hook)により、ビルドの手順を制御しています。このプラグインは、Worker の環境をビルドした後、`client` 環境に入力（エントリ）があれば `client` 環境もビルドします。出力先は `.cloudflare/output/v1/workers/default/assets/` で、ここに出力されたファイルは、Worker の静的アセット（「マニフェストを Worker から読む」）として配信されます。
 
 そこで、React のアダプターの `plugin.ts` で、`createPagesPlugin()` に渡している `config` を変更します。これまでは、開発中でない場合は `undefined` を返していましたが、本番ビルドの際には、`client` 環境の入力としてブラウザ用のエントリを指定する設定を返すようにします。ブラウザ用のエントリの ID には、コアの `createPagesPlugin()` が使う ID と食い違わないように、第 9 章で `chibivoid/pages` からエクスポートしておいた定数 `CLIENT_ENTRY_ID` を使います:
 
@@ -124,20 +124,16 @@ vite v8.4.6 building chibivoid_worker environment for production...
 
 ページの HTML は Worker が描画します。では、Worker はどのようにしてマニフェストを読めばよいでしょうか。
 
-マニフェストは `dist/client/` に出力されるため、他のファイルと同じく静的アセットの 1 つとして配信されます。つまり、`dist/client/.vite/manifest.json` は、`/.vite/manifest.json` という URL で取得することができます。また、Worker からは `ASSETS` バインディングの `fetch()` により静的アセットを取得することができます。そこで、Worker から `ASSETS` バインディングを通してマニフェストを読むようにします。
+マニフェストは `workers/default/assets/` に出力されるため、他のファイルと同じく静的アセットの 1 つとして配信されます。つまり、`workers/default/assets/.vite/manifest.json` は、`/.vite/manifest.json` という URL で取得することができます。また、Worker からは `ASSETS` バインディングの `fetch()` により静的アセットを取得することができます。そこで、Worker から `ASSETS` バインディングを通してマニフェストを読むようにします。
 
-まずは、Worker の設定に `ASSETS` バインディングを追加します。`packages/chibivoid/src/index.ts` の `chibivoidPlugin()` で、`cloudflare()` に渡す `config` の `compatibility_date` の下に、次の 2 行を追加します:
+まずは、Worker の設定に `ASSETS` バインディングを追加します。`packages/chibivoid/src/index.ts` の `chibivoidPlugin()` で、`cloudflare()` に渡す `config` の `env` の先頭に、次の 2 行を追加します:
 
 ```ts
 // Worker から静的アセット（マニフェストなど）を読むための ASSETS バインディング
-assets: { binding: "ASSETS" },
+ASSETS: { type: "assets" },
 ```
 
-`assets: { binding: "ASSETS" }` を指定すると、Cloudflare のプラグインは、ビルドの際に静的アセットを置くディレクトリを表わす `directory` を補って `wrangler.json` に次のように出力します:
-
-```json
-"assets": { "binding": "ASSETS", "directory": "../client" }
-```
+静的アセットを置くディレクトリは、設定に記述する必要はありません。`client` 環境のビルド結果は必ず `workers/default/assets/` に出力され、`vite preview` と `cf deploy` は、そこにあるファイルを静的アセットとして扱います。
 
 また、`runtime/handler.ts` の `CloudBindings` にも `ASSETS` の型を追加しておきます:
 
@@ -204,7 +200,7 @@ assets: { binding: "ASSETS" },
    };
  }
 +
-+/** 静的アセット（dist/client）に含まれるマニフェストを ASSETS バインディング経由で読む */
++/** 静的アセットに含まれるマニフェスト（.vite/manifest.json）を ASSETS バインディング経由で読む */
 +async function loadManifest(
 +  request: Request,
 +  assets: AssetsBinding | undefined,
@@ -222,7 +218,7 @@ assets: { binding: "ASSETS" },
 
 ### 静的アセットはどう配信されるのか
 
-Cloudflare Workers の[静的アセット](https://developers.cloudflare.com/workers/static-assets/#routing-behavior)の機能では、リクエストの URL に一致するファイルが `dist/client/` にあれば、Worker を起動せずにそのファイルが返されます。一方、一致するファイルがなければ、Worker が呼び出されます:
+Cloudflare Workers の[静的アセット](https://developers.cloudflare.com/workers/static-assets/#routing-behavior)の機能では、リクエストの URL に一致するファイルが静的アセットの中にあれば、Worker を起動せずにそのファイルが返されます。一方、一致するファイルがなければ、Worker が呼び出されます:
 
 ```mermaid
 flowchart LR
@@ -243,33 +239,31 @@ flowchart LR
 ```
 $ npm run build
 vite v8.4.6 building chibivoid_worker environment for production...
-dist/chibivoid_worker/index.js                             521.00 kB │ gzip: 106.57 kB │ map: 923.11 kB
+.cloudflare/output/v1/workers/default/bundle/index.js                             520.97 kB │ gzip: 106.53 kB
 ✓ built in 83ms
 vite v8.4.6 building client environment for production...
-dist/client/.assetsignore                      0.02 kB
-dist/client/.vite/manifest.json                1.67 kB │ gzip:  0.36 kB
-dist/client/assets/about-BdvLDLh3.js           0.23 kB │ gzip:  0.21 kB
-dist/client/assets/_id_-DM_SFQRF.js            0.28 kB │ gzip:  0.23 kB
-dist/client/assets/layout-DAxlzKxd.js          0.37 kB │ gzip:  0.22 kB
-dist/client/assets/users-B8IQuo0l.js           0.49 kB │ gzip:  0.32 kB
-dist/client/assets/runtime-BN1BBuie.js         0.85 kB │ gzip:  0.44 kB
-dist/client/assets/pages-LE4qkd9s.js           0.87 kB │ gzip:  0.59 kB
-dist/client/assets/pages-client-CxN9Ifep.js  221.66 kB │ gzip: 69.75 kB
+.cloudflare/output/v1/workers/default/assets/.vite/manifest.json                1.67 kB │ gzip:  0.36 kB
+.cloudflare/output/v1/workers/default/assets/assets/about-BdvLDLh3.js           0.23 kB │ gzip:  0.21 kB
+.cloudflare/output/v1/workers/default/assets/assets/_id_-DM_SFQRF.js            0.28 kB │ gzip:  0.23 kB
+.cloudflare/output/v1/workers/default/assets/assets/layout-DAxlzKxd.js          0.37 kB │ gzip:  0.22 kB
+.cloudflare/output/v1/workers/default/assets/assets/users-B8IQuo0l.js           0.49 kB │ gzip:  0.32 kB
+.cloudflare/output/v1/workers/default/assets/assets/runtime-BN1BBuie.js         0.85 kB │ gzip:  0.44 kB
+.cloudflare/output/v1/workers/default/assets/assets/pages-LE4qkd9s.js           0.87 kB │ gzip:  0.59 kB
+.cloudflare/output/v1/workers/default/assets/assets/pages-client-CxN9Ifep.js  221.66 kB │ gzip: 69.75 kB
 ✓ built in 84ms
 ```
 
-今度は、`chibivoid_worker` 環境と `client` 環境の 2 つがビルドされました。なお、上の出力では、`chibivoid_worker` 環境のファイルの一覧のうち、最後の `index.js` 以外を省略しています。ビルド後の `playground/dist/` は、次のような構成になっています:
+今度は、`chibivoid_worker` 環境と `client` 環境の 2 つがビルドされました。なお、上の出力では、`chibivoid_worker` 環境のファイルの一覧のうち、最後の `index.js` 以外を省略しています。ビルド後の `playground/.cloudflare/output/v1/workers/default/` は、次のような構成になっています:
 
 ```
-playground/dist/
-├── client/                    ブラウザ向け（静的アセットとして配信される）
-│   ├── .assetsignore
+playground/.cloudflare/output/v1/workers/default/
+├── assets/                    ブラウザ向け（静的アセットとして配信される）
 │   ├── .vite/manifest.json
 │   └── assets/                ハッシュ付きの JavaScript
-└── chibivoid_worker/          Worker
-    ├── index.js               Worker のコード（React の SSR も含む）
-    ├── assets/                動的インポートしたルートやページのコード（第 5・8 章の遅延ロード）
-    └── wrangler.json          デプロイ用の設定
+├── bundle/                    Worker
+│   ├── index.js               Worker のコード（React の SSR も含む）
+│   └── assets/                動的インポートしたルートやページのコード（第 5・8 章の遅延ロード）
+└── worker.config.json         デプロイ用の設定
 ```
 
 続いて、プレビューサーバーを起動します:
@@ -289,7 +283,7 @@ curl -s http://localhost:4173/ | grep -o '<script type="module" src="[^"]*"></sc
 
 ## デプロイの流れ
 
-ビルドしたものをデプロイするだけであれば、第 3 章の「ビルドとプレビュー」で見たように、`npx wrangler deploy` コマンドを実行するだけで済みます。しかし、playground のように KV を使うアプリケーションでは、それだけではデプロイすることができません。`wrangler.json` の KV の ID がまだ仮の値（`local`）のままであるためです。そのため、Cloudflare 上に KV ネームスペースを作成し、その ID を設定に入れる必要があります。第 3 章の「ビルドとプレビュー」で触れた Wrangler の自動プロビジョニングを使う方法もありますが、chibivoid は Void の `void deploy` と同じく、リソースを自分で作成します。
+ビルドしたものをデプロイするだけであれば、第 3 章の「ビルドとプレビュー」で見たように、`npx cf deploy --prebuilt` コマンドを実行するだけで済みます。しかし、playground のように KV を使うアプリケーションでは、それだけではデプロイすることができません。`worker.config.json` の KV の ID がまだ仮の値（`local`）のままであるためです。そのため、Cloudflare 上に KV ネームスペースを作成し、その ID を設定に入れる必要があります。第 3 章の「ビルドとプレビュー」で触れたように、デプロイ時に `cf` に自動で作らせる方法もありますが、chibivoid は Void の `void deploy` と同じく、リソースを自分で作成します。
 
 Void の `void deploy` コマンドは、Cloudflare に直接デプロイする場合（`void deploy --platform cloudflare`）、おおむね次の流れで処理を進めます:
 
@@ -348,7 +342,7 @@ export function writeLockFile(root: string, lock: LockFile): void {
 
 ### `chibivoid.lock.json` の ID を Worker の設定に入れる
 
-続いて、`index.ts` の `chibivoidPlugin()` で `chibivoid.lock.json` を読み、KV の ID が記録されていればその ID を、記録されていなければ仮の値 `local` を、Worker の設定に入れるようにします。第 11 章からの変更点の全体は、次の通りです（`assets` の 2 行は、「マニフェストを Worker から読む」で追加したものです）:
+続いて、`index.ts` の `chibivoidPlugin()` で `chibivoid.lock.json` を読み、KV の ID が記録されていればその ID を、記録されていなければ仮の値 `local` を、Worker の設定に入れるようにします。第 11 章からの変更点の全体は、次の通りです（`ASSETS` の 2 行は、「マニフェストを Worker から読む」で追加したものです）:
 
 <!-- diff: code/how-void-works/ch11/packages/chibivoid/src/index.ts code/how-void-works/ch12/packages/chibivoid/src/index.ts -->
 ```diff ts:packages/chibivoid/src/index.ts
@@ -369,18 +363,18 @@ export function writeLockFile(root: string, lock: LockFile): void {
  
    return [
      routingPlugin(root),
-@@ -36,8 +39,10 @@
-         name: readWorkerName(root),
-         main: entryPath,
-         compatibility_date: "2026-10-01",
-+        // Worker から静的アセット（マニフェストなど）を読むための ASSETS バインディング
-+        assets: { binding: "ASSETS" },
-         // `chibivoid/kv` が使われていれば KV バインディングを追加する
--        kv_namespaces: bindings.needsKV ? [{ binding: "KV", id: "local" }] : [],
-+        kv_namespaces: bindings.needsKV ? [{ binding: "KV", id: lock.kv?.id ?? "local" }] : [],
-       },
-     }),
-   ];
+@@ -38,8 +41,10 @@
+           entrypoint: entryPath,
+           compatibilityDate: "2026-10-01",
+           env: {
++            // Worker から静的アセット（マニフェストなど）を読むための ASSETS バインディング
++            ASSETS: { type: "assets" },
+             // `chibivoid/kv` が使われていれば KV バインディングを追加する
+-            ...(bindings.needsKV && { KV: { type: "kv", id: "local" } }),
++            ...(bindings.needsKV && { KV: { type: "kv", id: lock.kv?.id ?? "local" } }),
+           },
+         },
+       }),
 ```
 <!-- /diff -->
 
@@ -411,10 +405,11 @@ export async function runDeploy(root: string, options: { dryRun: boolean }): Pro
   if (bindings.needsKV && !lock.kv) {
     const title = `${readWorkerName(root)}-kv`;
     if (options.dryRun) {
-      console.log(`[dry-run] wrangler kv namespace create ${title}`);
+      console.log(`[dry-run] cf kv namespaces create --title ${title}`);
     } else {
-      const output = wrangler(["kv", "namespace", "create", title]);
-      const id = /"id":\s*"([0-9a-f]{32})"/.exec(output)?.[1];
+      // cf は、作成した KV ネームスペースの情報を JSON で出力する
+      const output = cf(["kv", "namespaces", "create", "--title", title]);
+      const { id } = JSON.parse(output) as { id?: string };
       if (!id) {
         throw new Error(`KV ネームスペースの ID を読み取れませんでした:\n${output}`);
       }
@@ -429,19 +424,19 @@ export async function runDeploy(root: string, options: { dryRun: boolean }): Pro
   const builder = await createBuilder({ root });
   await builder.buildApp();
 
-  // 4. 公開する。Cloudflare の Vite プラグインが、ビルド結果の wrangler.json を指す
-  //    リダイレクト設定を出力するため、`wrangler deploy` は引数なしでよい
-  wrangler(["deploy", ...(options.dryRun ? ["--dry-run"] : [])], { inherit: true });
+  // 4. 公開する。ビルドは 3. で済んでいるため、`--prebuilt` を付けて、
+  //    Cloudflare の Vite プラグインが .cloudflare/output に出力したものをそのまま使う
+  cf(["deploy", "--prebuilt", ...(options.dryRun ? ["--dry-run"] : [])], { inherit: true });
 }
 
-function wrangler(args: string[], options: { inherit?: boolean } = {}): string {
-  const result = spawnSync("npx", ["wrangler", ...args], {
+function cf(args: string[], options: { inherit?: boolean } = {}): string {
+  const result = spawnSync("npx", ["cf", ...args], {
     encoding: "utf8",
     stdio: options.inherit ? "inherit" : "pipe",
     shell: process.platform === "win32",
   });
   if (result.status !== 0) {
-    throw new Error(`wrangler ${args.join(" ")} が失敗しました\n${result.stderr ?? ""}`);
+    throw new Error(`cf ${args.join(" ")} が失敗しました\n${result.stderr ?? ""}`);
   }
   return result.stdout ?? "";
 }
@@ -451,11 +446,11 @@ function wrangler(args: string[], options: { inherit?: boolean } = {}): string {
 `runDeploy()` は、「デプロイの流れ」で見た流れをそのままコードにしたもので、次の 4 つの段階からなります:
 
 1. 推論: `inferProjectBindings()` により、必要なリソースを推論します。これは、`vite.config.ts` から呼ばれる `chibivoidPlugin()` が使っているものと同じ関数です
-2. プロビジョニング: KV が必要であるにもかかわらず、`chibivoid.lock.json` に KV の記録がない場合は、`wrangler kv namespace create` コマンドにより KV ネームスペースを作成します。そして、Wrangler の出力から ID を取り出し、`chibivoid.lock.json` に書き込みます
-3. ビルド: Vite の `createBuilder()` と `builder.buildApp()` により、`vite build` コマンドと同じビルドをプログラムからおこないます。このとき、`vite.config.ts` が読み込まれ、`chibivoidPlugin()` が `chibivoid.lock.json` を読みます。そのため、2. で書き込んだ ID も含めて、`chibivoid.lock.json` に記録されている実際の ID が `wrangler.json` に入ります
-4. 公開: `wrangler deploy` コマンドを実行します。第 3 章の「ビルドとプレビュー」で見たリダイレクト設定（`.wrangler/deploy/config.json`）により、引数を指定しない場合でも、ビルド結果がデプロイされます
+2. プロビジョニング: KV が必要であるにもかかわらず、`chibivoid.lock.json` に KV の記録がない場合は、`cf kv namespaces create` コマンドにより KV ネームスペースを作成します。このコマンドは、作成した KV ネームスペースの情報を JSON で出力するため、そこから ID を取り出し、`chibivoid.lock.json` に書き込みます
+3. ビルド: Vite の `createBuilder()` と `builder.buildApp()` により、`vite build` コマンドと同じビルドをプログラムからおこないます。このとき、`vite.config.ts` が読み込まれ、`chibivoidPlugin()` が `chibivoid.lock.json` を読みます。そのため、2. で書き込んだ ID も含めて、`chibivoid.lock.json` に記録されている実際の ID が `worker.config.json` に入ります
+4. 公開: `cf deploy --prebuilt` コマンドを実行します。第 3 章の「ビルドとプレビュー」で見たように、`--prebuilt` を付けると、`cf` はビルドをおこなわず、3. のビルド結果をそのままデプロイします
 
-`--dry-run` オプションを付けた場合は、リソースを作成する代わりに、作成する予定のリソースを表示します。また、公開の段階では、Worker をアップロードせずに確認だけをおこなう `wrangler deploy --dry-run` を実行します。
+`--dry-run` オプションを付けた場合は、リソースを作成する代わりに、作成する予定のリソースを表示します。また、公開の段階では、Worker をアップロードせずに確認だけをおこなう `cf deploy --prebuilt --dry-run` を実行します。
 
 ### `cli/cli.ts`: コマンドの入り口
 
@@ -544,32 +539,28 @@ Cloudflare のアカウントがない場合でも、`--dry-run` を付ければ
 npm run deploy --workspace playground -- --dry-run
 ```
 
-出力のうち、主な部分を抜き出すと次のようになります（ビルドされたファイルの一覧や、Wrangler が表示するモジュールの表、Cloudflare の新しい CLI である `cf` を案内する警告などは省略しています）:
+出力のうち、主な部分を抜き出すと次のようになります（ビルドされたファイルの一覧や、`cf` のバージョンの表示などは省略しています）:
 
 ```
 > chibivoid deploy --dry-run
 
-[dry-run] wrangler kv namespace create chibivoid-app-kv
+[dry-run] cf kv namespaces create --title chibivoid-app-kv
 vite v8.4.6 building chibivoid_worker environment for production...
 ✓ built in 79ms
 vite v8.4.6 building client environment for production...
 ✓ built in 84ms
-
- ⛅️ wrangler 4.177.0
-Using redirected Wrangler configuration.
- - Configuration being used: "dist/chibivoid_worker/wrangler.json"
- - Original user's configuration: "<no user config found>"
- - Deploy configuration file: ".wrangler/deploy/config.json"
-✨ Read 11 files from the assets directory .../playground/dist/client
-Total Upload: 539.37 KiB / gzip: 111.62 KiB
-Your Worker has access to the following bindings:
-Binding                 Resource
-env.KV (local)          KV Namespace
-env.ASSETS              Assets
---dry-run: exiting now.
+├  Deploy
+│  ✨ Read 10 files from the assets directory .../playground/.cloudflare/output/v1/workers/default/assets
+│  Total Upload: 538.48 KiB / gzip: 111.36 KiB
+│  Your Worker has access to the following bindings:
+│  Binding                 Resource
+│  env.KV (local)          KV Namespace
+│  env.ASSETS              Assets
+│
+│  --dry-run: exiting now.
 ```
 
-`[dry-run]` で始まる行から、推論によって KV が必要と判断され、KV ネームスペースを作成する予定であることがわかります。また、Wrangler はリダイレクト設定から `dist/chibivoid_worker/wrangler.json` を見つけ、静的アセットと 2 つのバインディング（`env.KV`、`env.ASSETS`）を確認しています。`--dry-run` を付けた場合は KV ネームスペースを作成しないため、`env.KV` の ID は `local` のままです。
+`[dry-run]` で始まる行から、推論によって KV が必要と判断され、KV ネームスペースを作成する予定であることがわかります。また、`cf` は `.cloudflare/output/v1/` のビルド結果を読み取り、静的アセットと 2 つのバインディング（`env.KV`、`env.ASSETS`）を確認しています。`--dry-run` を付けた場合は KV ネームスペースを作成しないため、`env.KV` の ID は `local` のままです。
 
 `chibivoid.lock.json` に ID が記録されている場合の動きも確かめておきましょう。仮の ID を記録した `chibivoid.lock.json` を作成してから先ほどと同じコマンドを実行し、最後に `chibivoid.lock.json` を削除します:
 
@@ -577,22 +568,22 @@ env.ASSETS              Assets
 echo '{ "kv": { "id": "0123456789abcdef0123456789abcdef", "title": "chibivoid-app-kv" } }' > playground/chibivoid.lock.json
 npm run deploy --workspace playground -- --dry-run
 # ...
-# env.KV (0123456789abcdef0123456789abcdef)          KV Namespace
+# │  env.KV (0123456789abcdef0123456789abcdef)          KV Namespace
 rm playground/chibivoid.lock.json
 ```
 
-今度は、`chibivoid deploy` が KV ネームスペースを作成しようとせず、`chibivoid.lock.json` に記録した ID がビルド結果の `wrangler.json` に入っているはずです。
+今度は、`chibivoid deploy` が KV ネームスペースを作成しようとせず、`chibivoid.lock.json` に記録した ID がビルド結果の `worker.config.json` に入っているはずです。
 
 ## 実際にデプロイする（任意）
 
-Cloudflare のアカウントがある場合は、実際にデプロイしてみましょう。まずは playground のディレクトリに移動し、Wrangler により Cloudflare にログインします:
+Cloudflare のアカウントがある場合は、実際にデプロイしてみましょう。まずは playground のディレクトリに移動し、`cf` により Cloudflare にログインします:
 
 ```sh
 cd playground
-npx wrangler login
+npx cf auth login
 ```
 
-コマンドを実行するとブラウザが開くため、Cloudflare にログインして、Wrangler によるアクセスを許可します。ログインが完了した後、デプロイを実行します:
+コマンドを実行するとブラウザが開くため、Cloudflare にログインして、`cf` によるアクセスを許可します（Wrangler でログインしたことがある場合でも、`cf` では改めてログインする必要があります）。ログインが完了した後、デプロイを実行します:
 
 ```sh
 npm run deploy
@@ -606,11 +597,11 @@ npm run deploy
 
 表示された URL を開くと、ローカルで動かしていたものと同じアプリケーションが、Cloudflare の上で動いているはずです。作成された `chibivoid.lock.json` は、リポジトリにコミットしておきましょう。2 回目以降のデプロイでは、KV ネームスペースを新たに作成せず、同じ KV ネームスペースを使い続けます。
 
-後片付けをする場合は、`npx wrangler delete --name chibivoid-app` により Worker を、`npx wrangler kv namespace delete --namespace-id <ID>` により KV ネームスペースを削除することができます。`wrangler delete` は、`wrangler deploy` とは異なり、リダイレクト設定を参照しないため、Worker の名前を指定する必要があります。また、KV ネームスペースを削除した場合は、`chibivoid.lock.json` も削除しておいてください。`chibivoid.lock.json` を残しておくと、次の `npm run deploy` は、KV ネームスペースを作成し直さずに、削除した KV ネームスペースの ID のままデプロイしようとしてしまいます。
+後片付けをする場合は、`npx cf workers delete chibivoid-app` により Worker を、`npx cf kv namespaces delete <ID>` により KV ネームスペースを削除することができます。`<ID>` には、`chibivoid.lock.json` に記録されている ID を指定します。また、KV ネームスペースを削除した場合は、`chibivoid.lock.json` も削除しておいてください。`chibivoid.lock.json` を残しておくと、次の `npm run deploy` は、KV ネームスペースを作成し直さずに、削除した KV ネームスペースの ID のままデプロイしようとしてしまいます。
 
 ## まとめ
 
-- `vite build` は、環境ごとにビルドをおこなう。ブラウザ用のエントリを `client` 環境の入力に加えると、その出力が `dist/client/` に置かれ、静的アセットとして配信される
+- `vite build` は、環境ごとにビルドをおこなう。ブラウザ用のエントリを `client` 環境の入力に加えると、その出力が `workers/default/assets/` に置かれ、静的アセットとして配信される
 - ハッシュ付きのファイル名はマニフェストから知ることができる。Worker は `ASSETS` バインディングによりマニフェストを読み、`<script>` タグを作成する
 - `vite preview` により、ビルドした Worker をローカルの workerd で動かして確かめることができる
 - デプロイは「推論 → プロビジョニング → ビルド → 公開」の流れで進む。作成したリソースの ID は `chibivoid.lock.json` に記録し、ビルドの際に Worker の設定に埋め込む。開発中と同じ推論が、デプロイの際のリソースの作成にも使われる
@@ -636,4 +627,4 @@ Void では、`packages/void/src/runtime/routing/assets.ts` の `createManifestL
 
 また、マイグレーションの段階で呼び出される `cli/deploy-cloudflare-migrate.ts` の `prepareCloudflareWorkerMigrations()` は、マイグレーションの準備までをおこないます。データベースの変更を実際に適用するのは公開の段階で、`activateCloudflareVersion()` が Worker をアップロードする直前です。
 
-なお、Void は Cloudflare の操作に Wrangler などの CLI を使わず、Cloudflare の REST API を `fetch()` により直接呼び出しています（`cli/cloudflare-executor.ts` の `executeCloudflareOperation()`）。KV ネームスペースや D1 データベースの作成では、API が返す JSON から ID を読み取っており、chibivoid とは異なり、表示用の文字列から ID を探すことはしません。
+なお、Void は Cloudflare の操作に `cf` や Wrangler などの CLI を使わず、Cloudflare の REST API を `fetch()` により直接呼び出しています（`cli/cloudflare-executor.ts` の `executeCloudflareOperation()`）。KV ネームスペースや D1 データベースの作成では、API が返す JSON から ID を読み取っています。

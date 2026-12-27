@@ -46,4 +46,4 @@ jobs:
           node-version: 24
       - run: node scripts/check-code.mjs
         env:
-          WRANGLER_SEND_METRICS: "false"
+          CF_SEND_TELEMETRY: "false"

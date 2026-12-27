@@ -595,7 +595,7 @@ export function routingPlugin(root: string): Plugin {
         return RESOLVED_VIRTUAL_ROUTES_ID;
       }
       // `import { defineHandler } from "chibivoid"` は Vite プラグイン本体（index.ts）を指す。
-      // そのまま Worker にバンドルすると vite や wrangler まで含まれてしまうため、
+      // そのまま Worker にバンドルすると vite や rolldown まで含まれてしまうため、
       // サーバー側の環境では軽量な runtime/handler.ts に差し替える。
       if (id === "chibivoid" && this.environment.config.consumer === "server") {
         return HANDLER_PATH;
@@ -636,11 +636,11 @@ export function routingPlugin(root: string): Plugin {
 
 #### 何が問題なのか
 
-`chibivoid` の `exports` の `"."` は `src/index.ts`、つまり Vite のプラグイン本体です。`index.ts` は `@cloudflare/vite-plugin` をインポートしており、その先には Wrangler やファイルシステムを使うコードが大量につながっています。そのため、何もしなければ、`defineHandler()` を使いたいだけにもかかわらず、Vite や Wrangler といったプラグインの依存まで Worker のバンドルに含まれてしまいます。これらは Node.js で動かすためのコードであり、Worker の中で動かすことはできません。
+`chibivoid` の `exports` の `"."` は `src/index.ts`、つまり Vite のプラグイン本体です。`index.ts` は `@cloudflare/vite-plugin` をインポートしており、その先には Vite や Rolldown など、ファイルシステムを使うコードが大量につながっています。そのため、何もしなければ、`defineHandler()` を使いたいだけにもかかわらず、Vite や Rolldown といったプラグインの依存まで Worker のバンドルに含まれてしまいます。これらは Node.js で動かすためのコードであり、Worker の中で動かすことはできません。
 
 #### どのように解決しているのか
 
-`resolveId` では、サーバー側の環境（`consumer` が `"server"`）において `chibivoid` がインポートされた場合に、軽量な `runtime/handler.ts` に差し替えています。この後の「`index.ts` から再エクスポートする」で追加するように、`index.ts` は `defineHandler()` を `runtime/handler.ts` から再エクスポートするだけであるため、差し替えても利用者のコードは同じように動きます。これにより、ビルド結果に Vite や Wrangler のコードが含まれることはなくなります。
+`resolveId` では、サーバー側の環境（`consumer` が `"server"`）において `chibivoid` がインポートされた場合に、軽量な `runtime/handler.ts` に差し替えています。この後の「`index.ts` から再エクスポートする」で追加するように、`index.ts` は `defineHandler()` を `runtime/handler.ts` から再エクスポートするだけであるため、差し替えても利用者のコードは同じように動きます。これにより、ビルド結果に Vite や Rolldown のコードが含まれることはなくなります。
 
 この差し替えは、Void でもおこなわれています。`packages/void/src/plugin-routing.ts` の `resolveId` のコメントには、プラグイン全体が Worker のバンドルに含まれてしまうことを避けるために、`void` のインポートを軽量な `void/handler` に差し替える、と書かれています。また、`packages/void/AGENTS.md`（AI エージェントやコントリビューター向けのガイド）も、この差し替えを維持するよう求めています。
 
@@ -671,7 +671,7 @@ export function routingPlugin(root: string): Plugin {
      ...cloudflare({
        // Worker 用の Vite 環境に名前を付ける
        viteEnvironment: { name: WORKER_ENVIRONMENT_NAME },
-@@ -46,3 +46,8 @@
+@@ -48,3 +48,8 @@
      .replace(/^-+|-+$/g, "");
    return name || "chibivoid-app";
  }

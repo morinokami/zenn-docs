@@ -19,7 +19,7 @@ title: "用語集"
 | バインディング（binding） | Worker から KV や D1 などのリソースを使うためのしくみ。`env.KV` のように受け取る | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers)・[第 7 章](/morinokami/books/how-void-works/viewer/07-resource-inference) |
 | KV | Cloudflare のキー・バリュー型ストレージ | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers)・[第 7 章](/morinokami/books/how-void-works/viewer/07-resource-inference) |
 | workerd | Workers のランタイム（実行エンジン） | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers) |
-| Miniflare/Wrangler | Workers をローカルで動かすシミュレーター/Workers の公式 CLI | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers) |
+| Miniflare/`cf` | Workers をローカルで動かすシミュレーター/Cloudflare の公式 CLI | [第 3 章](/morinokami/books/how-void-works/viewer/03-cloudflare-workers) |
 | モノレポ（monorepo） | 複数のパッケージを 1 つのリポジトリで管理する構成。chibivoid は npm の workspaces 機能で、`packages/*` と `playground` をまとめている | [第 4 章](/morinokami/books/how-void-works/viewer/04-skeleton) |
 | type stripping | Node.js が、TypeScript の型注釈を取り除いてそのまま実行する機能。Node.js 24 以降はデフォルトで有効で、chibivoid のプラグインや CLI はこれによりビルドせずに動く | [第 4 章](/morinokami/books/how-void-works/viewer/04-skeleton)・[第 12 章](/morinokami/books/how-void-works/viewer/12-build-deploy) |
 | Hono | ウェブ標準 API の上で動く軽量なウェブフレームワーク。Void 内部のルーターとして使われる | [第 4 章](/morinokami/books/how-void-works/viewer/04-skeleton) |

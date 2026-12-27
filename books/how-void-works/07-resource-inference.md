@@ -11,7 +11,7 @@ Void の公式ドキュメント「[What is Void?](https://void.cloud/guide/)」
 ## この章のゴール
 
 - ソースコードを解析して、必要なバインディングを推論する
-- 推論結果から Worker の設定（`kv_namespaces`）を組み立てる
+- 推論結果から Worker の設定（`env` のバインディング）を組み立てる
 - `AsyncLocalStorage` を使って、どこからでも「処理中のリクエストの `env`」を読むことができるようにする
 - `import { kv } from "chibivoid/kv"` により KV を使うことができるようにする
 
@@ -204,19 +204,21 @@ MemberExpression                    ← c.env.KV
    return [
      routingPlugin(root),
      ...cloudflare({
-@@ -32,6 +36,8 @@
-         name: readWorkerName(root),
-         main: entryPath,
-         compatibility_date: "2026-10-01",
-+        // `chibivoid/kv` が使われていれば KV バインディングを追加する
-+        kv_namespaces: bindings.needsKV ? [{ binding: "KV", id: "local" }] : [],
-       },
+@@ -33,6 +37,10 @@
+           name: readWorkerName(root),
+           entrypoint: entryPath,
+           compatibilityDate: "2026-10-01",
++          env: {
++            // `chibivoid/kv` が使われていれば KV バインディングを追加する
++            ...(bindings.needsKV && { KV: { type: "kv", id: "local" } }),
++          },
+         },
+       }),
      }),
-   ];
 ```
 <!-- /diff -->
 
-この変更では、KV が必要な場合に、`kv_namespaces` に `{ binding: "KV", id: "local" }` を追加しています。第 3 章と同じく、ローカルの Miniflare では ID は何でもよいため、`id` には仮の値を入れています。Void もまったく同じ値（`id: 'local'`）を入れています。実際の ID はデプロイの際に作成します（第 12 章）。
+この変更では、KV が必要な場合に、`env` に `KV: { type: "kv", id: "local" }` を追加しています（`bindings.needsKV` が `false` の場合、`...` は何も展開しません）。第 3 章と同じく、ローカルの Miniflare では ID は何でもよいため、`id` には仮の値を入れています。Void もまったく同じ値（`id: 'local'`）を入れています。実際の ID はデプロイの際に作成します（第 12 章）。
 
 推論は、`chibivoidPlugin()` が呼ばれた時点、つまり Vite が `vite.config.ts` を読み込む際におこなわれます。Cloudflare のプラグインは、ここで組み立てた設定により Miniflare を起動するため、推論はそれより前に済ませておく必要があります。開発サーバーであれば、`chibivoidPlugin()` が呼ばれるのは起動時の 1 回だけであるため、推論の結果は起動し直すまで変わりません。そのため、開発サーバーを起動した後で初めて `chibivoid/kv` を使い始めた場合は、開発サーバーを起動し直す必要があります（「動かしてみる」で確かめます）。
 
@@ -263,7 +265,7 @@ storage.run(envA, async () => {
 
 `storage.run(値, 関数)` の中で実行された処理は、その先で `await` をまたいだ場合でも、`storage.getStore()` により同じ値を取り出すことができます。並行して実行されている別の `storage.run()` の値と混ざることはありません。よって、リクエストごとに `storage.run()` を呼べば、「処理中のリクエストの `env`」をどこからでも安全に読むことができます。Void はこの方法を採用しており、chibivoid でもこの方法を使います。
 
-`AsyncLocalStorage` は、Node.js と同じく `node:async_hooks` からインポートします。第 3 章の「Cloudflare Workers とは何か」で触れたように、chibivoid の `compatibility_date`（`2026-10-01`）では `nodejs_compat` がデフォルトで有効になっているため、Workers でもこのモジュールを使うことができます。
+`AsyncLocalStorage` は、Node.js と同じく `node:async_hooks` からインポートします。第 3 章の「Cloudflare Workers とは何か」で触れたように、chibivoid の `compatibilityDate`（`2026-10-01`）では `nodejs_compat` がデフォルトで有効になっているため、Workers でもこのモジュールを使うことができます。
 
 ### `runtime/env.ts`: リクエストごとの `env` を保存する
 
@@ -438,15 +440,15 @@ export const kv: KVClient = {
 
 ## 動かしてみる
 
-第 3 章の「ビルドとプレビュー」で見たように、ビルドの際には、Cloudflare のプラグインがデプロイ用の Worker の設定を `wrangler.json` として出力します。まずは、KV を使わない状態でビルドして、この設定の内容を確かめておきましょう:
+第 3 章の「ビルドとプレビュー」で見たように、ビルドの際には、Cloudflare のプラグインがデプロイ用の Worker の設定を `worker.config.json` として出力します。まずは、KV を使わない状態でビルドして、この設定の内容を確かめておきましょう:
 
 ```sh
 npm run build
-node -e 'console.log(require("./playground/dist/chibivoid_worker/wrangler.json").kv_namespaces)'
-# []
+node -e 'console.log(require("./playground/.cloudflare/output/v1/workers/default/worker.config.json").env)'
+# {}
 ```
 
-`kv_namespaces` は空で、KV のバインディングはありません。次に、開発サーバーを起動し直しておきます:
+`env` は空で、KV のバインディングはありません。次に、開発サーバーを起動し直しておきます:
 
 ```sh
 npm run dev
@@ -501,8 +503,8 @@ playground をもう一度ビルドすると、今度は KV のバインディ�
 
 ```sh
 npm run build
-node -e 'console.log(require("./playground/dist/chibivoid_worker/wrangler.json").kv_namespaces)'
-# [ { binding: 'KV', id: 'local' } ]
+node -e 'console.log(require("./playground/.cloudflare/output/v1/workers/default/worker.config.json").env)'
+# { KV: { type: 'kv', id: 'local' } }
 ```
 
 設定ファイルを 1 行も変更することなく、`import { kv } from "chibivoid/kv"` と記述するだけで、KV を使うことができるようになりました。
@@ -515,7 +517,7 @@ node -e 'console.log(require("./playground/dist/chibivoid_worker/wrangler.json")
 
 - Worker のバインディングは起動前に決まっている必要があるため、ソースコードを実行せずに解析して、必要なリソースを推論する
 - 推論では、インポート文と、`env.KV` のような AST 上のアクセスの両方を調べる
-- 推論結果から `kv_namespaces` などの設定を組み立てて、Cloudflare のプラグインに渡す。ローカルの開発では、ID は仮の値（`local`）で問題ない
+- 推論結果から `env` のバインディングなどの設定を組み立てて、Cloudflare のプラグインに渡す。ローカルの開発では、ID は仮の値（`local`）で問題ない
 - `AsyncLocalStorage` にリクエストごとの `env` を保存しておくと、モジュールのトップレベルで作成した `kv` のようなオブジェクトからでも、処理中のリクエストのバインディングを安全に使うことができる
 
 ## Void の実装
@@ -533,6 +535,8 @@ if (bindings.needsKV && !hasBinding(resolved.kv_namespaces, kvName)) {
   kv.push({ binding: kvName, id: 'local' });
 }
 ```
+
+`kv_namespaces` は、Wrangler の形式の設定で KV のバインディングを表わす項目です。第 3 章の「Void の実装」で触れたように、Void はこの形式で組み立てた設定を、後から `cloudflare.config.ts` の形式に変換します。
 
 利用者が `void.config.ts` に自分でバインディング（実際の ID など）を記述している場合はそちらを優先し、記述していない場合にだけ仮のバインディングを追加しています。また、`inference.bindings` という設定により、バインディングの名前を変えることもできます。
 

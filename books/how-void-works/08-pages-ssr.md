@@ -736,7 +736,7 @@ export type Props = InferProps<typeof loader>; // { users: User[] }
 
 <!-- diff: code/how-void-works/ch07/packages/chibivoid/src/index.ts code/how-void-works/ch08/packages/chibivoid/src/index.ts -->
 ```diff ts:packages/chibivoid/src/index.ts
-@@ -56,4 +56,4 @@
+@@ -60,4 +60,4 @@
  // アプリケーションのコードから `import { defineHandler } from "chibivoid"` と記述することができるように再エクスポートする。
  // （Worker の中ではこの index.ts ではなく runtime/handler.ts に差し替えられる）
  export { defineHandler, defineMiddleware } from "./runtime/handler.ts";
@@ -1035,9 +1035,9 @@ export function useParams(): Record<string, string> {
      "@types/node": "^26.6.12",
 +    "@types/react": "^19.3.4",
 +    "@types/react-dom": "^19.3.0",
+     "cf": "^1.4.0",
      "typescript": "^7.1.2",
-     "vite": "^8.4.6",
-     "wrangler": "^4.177.0"
+     "vite": "^8.4.6"
 ```
 <!-- /diff -->
 

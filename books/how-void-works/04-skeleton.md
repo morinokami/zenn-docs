@@ -39,7 +39,7 @@ chibivoid/
 
 1. Worker のエントリとなるファイル `.chibivoid/entry.ts` を書き出す
 2. Hono アプリケーションを、仮想モジュール `virtual:chibivoid-routes` として提供する
-3. Cloudflare の Vite プラグインに、1. のファイルをエントリ（`main`）として渡す
+3. Cloudflare の Vite プラグインに、1. のファイルをエントリ（`entrypoint`）として渡す
 
 本書では、2. の仮想モジュールとして提供する、ルートを登録した Hono アプリケーションのコードを、ルートテーブルと呼びます。
 
@@ -86,9 +86,8 @@ cd chibivoid
 <!-- file: code/how-void-works/ch04/.gitignore -->
 ```text:.gitignore
 node_modules
-dist
 .chibivoid
-.wrangler
+.cloudflare
 ```
 <!-- /file -->
 
@@ -114,7 +113,7 @@ mkdir -p packages/chibivoid/src/router packages/chibivoid/src/runtime
     "./runtime/*": "./src/runtime/*.ts"
   },
   "dependencies": {
-    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "hono": "^5.0.6"
   },
   "peerDependencies": {
@@ -305,8 +304,8 @@ export function chibivoidPlugin(): Plugin[] {
   const outDir = join(root, ".chibivoid");
   mkdirSync(outDir, { recursive: true });
 
-  // Cloudflare プラグインは設定を解決する時点で `main` のファイルを必要とする。
-  // そのため、どのフックよりも前（= chibivoidPlugin() が呼ばれた瞬間）にエントリを書き出しておく。
+  // Cloudflare プラグインは、開発サーバーの起動時やビルドの際に、Worker のエントリを読み込む。
+  // それまでに必ず存在するように、どのフックよりも前（= chibivoidPlugin() が呼ばれた瞬間）に書き出しておく。
   const entryPath = join(outDir, "entry.ts");
   writeFileSync(entryPath, compileWorkerEntry());
 
@@ -315,12 +314,14 @@ export function chibivoidPlugin(): Plugin[] {
     ...cloudflare({
       // Worker 用の Vite 環境に名前を付ける
       viteEnvironment: { name: WORKER_ENVIRONMENT_NAME },
-      // wrangler.jsonc に記述する代わりに、設定をここで組み立てて渡す
-      config: {
-        name: readWorkerName(root),
-        main: entryPath,
-        compatibility_date: "2026-10-01",
-      },
+      // cloudflare.config.ts に記述する代わりに、設定をここで組み立てて渡す
+      config: () => ({
+        worker: {
+          name: readWorkerName(root),
+          entrypoint: entryPath,
+          compatibilityDate: "2026-10-01",
+        },
+      }),
     }),
   ];
 }
@@ -347,15 +348,15 @@ export function readWorkerName(root: string): string {
 
 #### 2. `.chibivoid/entry.ts` を即座に書き出す
 
-Cloudflare のプラグインには、Worker のエントリを `main` として渡す必要があります。chibivoid はここにエントリファイルのパスを渡します。`main` が `.ts` などの拡張子で終わる場合、Cloudflare のプラグインは設定を解決する段階で、そのファイルが存在することを確認します。これは `buildStart` などのフックよりも前のタイミングです。
+Cloudflare のプラグインには、Worker のエントリを `entrypoint` として渡す必要があります。chibivoid はここにエントリファイルのパスを渡します。Cloudflare のプラグインは、開発サーバーの起動時やビルドの際にこのファイルを読み込み、ファイルが見つからなければエラーにします。
 
-そのため、エントリファイルはフックの中ではなく、`chibivoidPlugin()` が呼ばれた瞬間（`vite.config.ts` が評価された時点）に書き出しています。
+そのため、エントリファイルはフックの中ではなく、`chibivoidPlugin()` が呼ばれた瞬間（`vite.config.ts` が評価された時点）に書き出しています。これはどのフックよりも前のタイミングであるため、Cloudflare のプラグインがいつエントリを読み込んでも、ファイルは必ず存在します。
 
 一方、ルートテーブルは、ファイルの追加や削除のたびに作り直す必要があるため、実ファイルではなく仮想モジュールにしています（第 6 章）。
 
 #### 3. Cloudflare のプラグインを包む
 
-`cloudflare()` に、第 3 章と同じように `viteEnvironment` と `config` を渡しています。第 3 章では `config` に値をそのまま記述していましたが、ここでは `package.json` や生成したエントリのパスから値を求めて組み立てています。今は `name`（`package.json` の `name` から作る）、`main`（生成したエントリ）、`compatibility_date` だけですが、第 7 章では推論したバインディングを、第 12 章では静的アセットの設定を、ここに加えていきます。
+`cloudflare()` に、第 3 章と同じように `viteEnvironment` と `config` を渡しています。第 3 章では `config` に値をそのまま記述していましたが、ここでは `package.json` や生成したエントリのパスから値を求めて組み立てています。今は `name`（`package.json` の `name` から作る）、`entrypoint`（生成したエントリ）、`compatibilityDate` だけですが、第 7 章では推論したバインディングを、第 12 章では静的アセットのバインディングを、ここに加えていきます。
 
 Worker 用の環境の名前は、Void の `void_worker` にならって `chibivoid_worker` にしています。
 
@@ -385,9 +386,9 @@ mkdir playground
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "cf": "^1.4.0",
     "typescript": "^7.1.2",
-    "vite": "^8.4.6",
-    "wrangler": "^4.177.0"
+    "vite": "^8.4.6"
   }
 }
 ```
@@ -525,19 +526,18 @@ export default app;
 $ npm run build
 vite v8.4.6 building chibivoid_worker environment for production...
 ✓ 30 modules transformed.
-dist/chibivoid_worker/wrangler.json   1.26 kB │ gzip:  0.65 kB
-dist/chibivoid_worker/index.js       41.44 kB │ gzip: 11.83 kB │ map: 84.57 kB
+.cloudflare/output/v1/workers/default/bundle/index.js  41.40 kB │ gzip: 11.80 kB
 ✓ built in 38ms
 ```
 
-`chibivoid_worker` 環境のビルド結果が `playground/dist/chibivoid_worker/` に出力されました。`index.js` には、生成したエントリと Hono アプリケーション、そして Hono 本体がバンドルされています。ビルドでも同じ `resolveId`/`load` が呼ばれるため、仮想モジュールはそのまま動きます。
+`chibivoid_worker` 環境のビルド結果が `playground/.cloudflare/output/v1/workers/default/` に出力されました。`bundle/index.js` には、生成したエントリと Hono アプリケーション、そして Hono 本体がバンドルされています。ビルドでも同じ `resolveId`/`load` が呼ばれるため、仮想モジュールはそのまま動きます。
 
 ## まとめ
 
 - chibivoid は Void と同じく、`packages/chibivoid`（本体）と `playground`（アプリケーション）のモノレポにした
 - `exports` で `.ts` を直接指すことで、ビルドせずにパッケージとして使うことができる（Vite の変換と Node.js の type stripping のおかげ）
-- `chibivoidPlugin()` は、① Worker のエントリ `.chibivoid/entry.ts` を書き出し、② 仮想モジュール `virtual:chibivoid-routes` を提供し、③ Cloudflare のプラグインに `main` と設定を渡す
-- エントリは Cloudflare のプラグインが設定の段階で必要とするため、`chibivoidPlugin()` が呼ばれた時点で書き出す
+- `chibivoidPlugin()` は、① Worker のエントリ `.chibivoid/entry.ts` を書き出し、② 仮想モジュール `virtual:chibivoid-routes` を提供し、③ Cloudflare のプラグインに `entrypoint` などの設定を渡す
+- エントリは Cloudflare のプラグインが開発サーバーの起動時やビルドの際に読み込むため、それより前の、`chibivoidPlugin()` が呼ばれた時点で書き出す
 - Node.js で動くプラグインのコードが、Worker で動くコードを文字列として生成する
 
 ## Void の実装
@@ -546,13 +546,15 @@ dist/chibivoid_worker/index.js       41.44 kB │ gzip: 11.83 kB │ map: 84.57 
 
 `voidPlugin()` の途中には、TanStack Start や SvelteKit などのメタフレームワークを検出して、Void のルーティングを使わずに、リソース推論、`void/db` などのランタイム、デプロイを提供するモードへの分岐もあります。本書では、`routes/` と `pages/` を Void 自身が扱う「Void アプリケーション」のモードを作成します。
 
-エントリの生成は、Void では `packages/void/src/router/compile.ts` の `compileWorkerEntry()` がおこないます。生成されるエントリは、`cloudflare:workers` の `WorkerEntrypoint` を継承したクラスになっており、`virtual:void-routes` から Hono アプリケーションの他にも多くのものをインポートしています。メソッドも `fetch` や `scheduled`（cron）に加えて、キューを使う場合は `queue`、メールを受信する場合は `email` などを備えます。また `plugin-routing.ts` には、まさにこの章で説明した理由が書かれたコメントがあります:
+エントリの生成は、Void では `packages/void/src/router/compile.ts` の `compileWorkerEntry()` がおこないます。生成されるエントリは、`cloudflare:workers` の `WorkerEntrypoint` を継承したクラスになっており、`virtual:void-routes` から Hono アプリケーションの他にも多くのものをインポートしています。メソッドも `fetch` や `scheduled`（cron）に加えて、キューを使う場合は `queue`、メールを受信する場合は `email` などを備えます。フックより前にエントリを書き出しておくことも chibivoid と同じで、`plugin-routing.ts` には次のようなコメントがあります:
 
 ```ts
 // Generate the entry file and tsconfig eagerly (at plugin creation time,
 // during voidPlugin()). The CF plugin needs the `main` file to exist at
 // config resolution time, which is before any hooks like buildStart fire.
 ```
+
+`main` は、Wrangler の形式の設定でエントリを表わす項目です。Cloudflare のプラグインの 1 系は、このコメントの通り、設定を解決する段階で `main` のファイルが存在することを確認していました。本書で使っている 2 系にはこの確認がなく、ファイルが必要になるのは、この章で説明したようにエントリを読み込む時点です。
 
 `createWorkerFetch()` は、Void では `packages/void/src/runtime/routing/worker.ts` にあります。環境変数のバリデーション、内部用のバインディングを隠す処理、Void の内部エンドポイント（`/__void/ready` など）の処理、ISR（Incremental Static Regeneration）のキャッシュの確認などを経てから Hono アプリケーションを呼び出し、どのルートにもマッチしなかった `GET` または `HEAD` リクエストは、静的アセットにフォールバックしています。
 

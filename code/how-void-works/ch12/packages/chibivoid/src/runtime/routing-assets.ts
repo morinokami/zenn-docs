@@ -36,7 +36,7 @@ export function createPagesAssetTags(options: { dev: boolean }) {
   };
 }
 
-/** 静的アセット（dist/client）に含まれるマニフェストを ASSETS バインディング経由で読む */
+/** 静的アセットに含まれるマニフェスト（.vite/manifest.json）を ASSETS バインディング経由で読む */
 async function loadManifest(
   request: Request,
   assets: AssetsBinding | undefined,

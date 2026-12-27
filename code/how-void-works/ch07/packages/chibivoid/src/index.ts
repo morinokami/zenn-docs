@@ -18,8 +18,8 @@ export function chibivoidPlugin(): Plugin[] {
   const outDir = join(root, ".chibivoid");
   mkdirSync(outDir, { recursive: true });
 
-  // Cloudflare プラグインは設定を解決する時点で `main` のファイルを必要とする。
-  // そのため、どのフックよりも前（= chibivoidPlugin() が呼ばれた瞬間）にエントリを書き出しておく。
+  // Cloudflare プラグインは、開発サーバーの起動時やビルドの際に、Worker のエントリを読み込む。
+  // それまでに必ず存在するように、どのフックよりも前（= chibivoidPlugin() が呼ばれた瞬間）に書き出しておく。
   const entryPath = join(outDir, "entry.ts");
   writeFileSync(entryPath, compileWorkerEntry());
 
@@ -31,14 +31,18 @@ export function chibivoidPlugin(): Plugin[] {
     ...cloudflare({
       // Worker 用の Vite 環境に名前を付ける
       viteEnvironment: { name: WORKER_ENVIRONMENT_NAME },
-      // wrangler.jsonc に記述する代わりに、設定をここで組み立てて渡す
-      config: {
-        name: readWorkerName(root),
-        main: entryPath,
-        compatibility_date: "2026-10-01",
-        // `chibivoid/kv` が使われていれば KV バインディングを追加する
-        kv_namespaces: bindings.needsKV ? [{ binding: "KV", id: "local" }] : [],
-      },
+      // cloudflare.config.ts に記述する代わりに、設定をここで組み立てて渡す
+      config: () => ({
+        worker: {
+          name: readWorkerName(root),
+          entrypoint: entryPath,
+          compatibilityDate: "2026-10-01",
+          env: {
+            // `chibivoid/kv` が使われていれば KV バインディングを追加する
+            ...(bindings.needsKV && { KV: { type: "kv", id: "local" } }),
+          },
+        },
+      }),
     }),
   ];
 }

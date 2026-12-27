@@ -17,7 +17,7 @@
     "./runtime/*": "./src/runtime/*.ts"
   },
   "dependencies": {
-    "@cloudflare/vite-plugin": "^1.72.4",
+    "@cloudflare/vite-plugin": "^2.2.3",
     "hono": "^5.0.6"
   },
   "peerDependencies": {

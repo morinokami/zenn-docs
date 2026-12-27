@@ -86,7 +86,7 @@ throw new ValidationError({ name: "名前を入力してください" });
 
 <!-- diff: code/how-void-works/ch09/packages/chibivoid/src/index.ts code/how-void-works/ch10/packages/chibivoid/src/index.ts -->
 ```diff ts:packages/chibivoid/src/index.ts
-@@ -55,5 +55,5 @@
+@@ -59,5 +59,5 @@
  
  // アプリケーションのコードから `import { defineHandler } from "chibivoid"` と記述することができるように再エクスポートする。
  // （Worker の中ではこの index.ts ではなく runtime/handler.ts に差し替えられる）

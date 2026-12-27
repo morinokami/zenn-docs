@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // The chapters paste tool output by hand: build logs, the dev server's banner, a dry-run deploy, excerpts of
 // generated files. Unlike embedded code, nothing regenerates it, so it goes stale with every release of Vite
-// or Wrangler. This script runs the same commands in the snapshots again, compares what they print with what
+// or cf. This script runs the same commands in the snapshots again, compares what they print with what
 // the chapters show, and (with --write) puts the fresh output into the chapters.
 //
 // Usage, from anywhere inside the repository:
@@ -61,8 +61,14 @@ const RECIPES = [
   },
   { chapter: '02', what: 'build log', block: firstLine('$ npm run build'), snapshot: 'ch02', capture: { build: true }, as: 'log' },
   { chapter: '03', what: 'build log', block: firstLine('$ npm run build'), snapshot: 'ch03', capture: { build: true }, as: 'log' },
-  { chapter: '03', what: 'wrangler.json excerpt', block: contains('"no_bundle"'), snapshot: 'ch03', capture: { file: 'dist/worker/wrangler.json' }, as: 'json' },
-  { chapter: '03', what: '.wrangler/deploy/config.json', block: contains('"configPath"'), snapshot: 'ch03', capture: { file: '.wrangler/deploy/config.json' }, as: 'json' },
+  {
+    chapter: '03',
+    what: 'worker.config.json',
+    block: contains('"mainModule"'),
+    snapshot: 'ch03',
+    capture: { file: '.cloudflare/output/v1/workers/default/worker.config.json' },
+    as: 'json',
+  },
   { chapter: '04', what: 'build log', block: firstLine('$ npm run build'), snapshot: 'ch04', capture: { build: true }, as: 'log' },
   // Chapter 12 opens by building chapter 11's code.
   { chapter: '12', what: 'build log before the chapter (no client build yet)', block: firstLineStarts('vite v'), snapshot: 'ch11', capture: { build: true }, as: 'log' },
@@ -72,15 +78,7 @@ const RECIPES = [
     what: 'manifest.json excerpt',
     block: contains('"virtual:chibivoid-pages-client": {'),
     snapshot: 'ch12',
-    capture: { file: 'playground/dist/client/.vite/manifest.json' },
-    as: 'json',
-  },
-  {
-    chapter: '12',
-    what: 'assets binding in wrangler.json',
-    block: firstLineStarts('"assets": {'),
-    snapshot: 'ch12',
-    capture: { file: 'playground/dist/chibivoid_worker/wrangler.json' },
+    capture: { file: 'playground/.cloudflare/output/v1/workers/default/assets/.vite/manifest.json' },
     as: 'json',
   },
   {
@@ -133,7 +131,7 @@ process.on('exit', () => {
 });
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => process.exit(1));
 
-const ENV = { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0', WRANGLER_SEND_METRICS: 'false' };
+const ENV = { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0', CF_SEND_TELEMETRY: 'false' };
 
 function npm(dir, args) {
   return new Promise((resolve, reject) => {
