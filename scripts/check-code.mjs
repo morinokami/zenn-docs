@@ -16,7 +16,7 @@
 // ブラウザでしか確かめられない動作は対象外。
 //
 // サーバーは空いているポートで起動するので、手元で開発サーバーを動かしたままでも実行できる。
-// また、起動する前に .wrangler/state を消すため、KV は毎回空の状態から始まる。
+// また、起動する前に .cloudflare/state を消すため、KV は毎回空の状態から始まる。
 // 一部の項目は、章のディレクトリに一時的なファイル（smoke-test.* など）を作り、終わったら消す。
 //
 // 使い方:
@@ -128,12 +128,14 @@ const counter = [
 
 const kvInferred = [
   {
-    name: 'KV の利用が推論され、ビルドした wrangler.json に KV のバインディングが入る',
+    name: 'KV の利用が推論され、ビルドした worker.config.json に KV のバインディングが入る',
     run: ({ app }) => {
-      const config = JSON.parse(readFileSync(join(app, 'dist', 'chibivoid_worker', 'wrangler.json'), 'utf8'));
-      const actual = JSON.stringify(config.kv_namespaces);
-      if (actual !== '[{"binding":"KV","id":"local"}]') {
-        throw new Error(`kv_namespaces が ${actual} でした`);
+      const config = JSON.parse(
+        readFileSync(join(app, '.cloudflare', 'output', 'v1', 'workers', 'default', 'worker.config.json'), 'utf8'),
+      );
+      const actual = JSON.stringify(config.env?.KV);
+      if (actual !== '{"type":"kv","id":"local"}') {
+        throw new Error(`env.KV が ${actual} でした`);
       }
     },
   },
@@ -254,7 +256,7 @@ const deploy = [
     run: async ({ dir }) => {
       const output = await deployDryRun(dir);
       expectIncludes(output, [
-        '[dry-run] wrangler kv namespace create chibivoid-app-kv',
+        '[dry-run] cf kv namespaces create --title chibivoid-app-kv',
         'env.KV (local)',
         '--dry-run: exiting now.',
       ]);
@@ -268,7 +270,7 @@ const deploy = [
         writeTempFile(file, '{ "kv": { "id": "0123456789abcdef0123456789abcdef", "title": "chibivoid-app-kv" } }\n');
         const output = await deployDryRun(dir);
         expectIncludes(output, 'env.KV (0123456789abcdef0123456789abcdef)');
-        expectExcludes(output, '[dry-run] wrangler kv namespace create');
+        expectExcludes(output, '[dry-run] cf kv namespaces create');
       } finally {
         removeTempFile(file);
       }
@@ -503,7 +505,7 @@ function run(cwd, command, args) {
  */
 async function startServer(dir, app, args) {
   // KV などのローカルの状態を消して、空の状態から始める
-  rmSync(join(app, '.wrangler', 'state'), { recursive: true, force: true });
+  rmSync(join(app, '.cloudflare', 'state'), { recursive: true, force: true });
   const port = await freePort();
   // npm → vite → workerd と連なるプロセスを後でまとめて止められるように、別のプロセスグループで起動する
   const child = spawn('npm', [...args, '--', '--port', String(port), '--strictPort'], {

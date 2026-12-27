@@ -17,10 +17,11 @@ export async function runDeploy(root: string, options: { dryRun: boolean }): Pro
   if (bindings.needsKV && !lock.kv) {
     const title = `${readWorkerName(root)}-kv`;
     if (options.dryRun) {
-      console.log(`[dry-run] wrangler kv namespace create ${title}`);
+      console.log(`[dry-run] cf kv namespaces create --title ${title}`);
     } else {
-      const output = wrangler(["kv", "namespace", "create", title]);
-      const id = /"id":\s*"([0-9a-f]{32})"/.exec(output)?.[1];
+      // cf は、作成した KV ネームスペースの情報を JSON で出力する
+      const output = cf(["kv", "namespaces", "create", "--title", title]);
+      const { id } = JSON.parse(output) as { id?: string };
       if (!id) {
         throw new Error(`KV ネームスペースの ID を読み取れませんでした:\n${output}`);
       }
@@ -35,19 +36,19 @@ export async function runDeploy(root: string, options: { dryRun: boolean }): Pro
   const builder = await createBuilder({ root });
   await builder.buildApp();
 
-  // 4. 公開する。Cloudflare の Vite プラグインが、ビルド結果の wrangler.json を指す
-  //    リダイレクト設定を出力するため、`wrangler deploy` は引数なしでよい
-  wrangler(["deploy", ...(options.dryRun ? ["--dry-run"] : [])], { inherit: true });
+  // 4. 公開する。ビルドは 3. で済んでいるため、`--prebuilt` を付けて、
+  //    Cloudflare の Vite プラグインが .cloudflare/output に出力したものをそのまま使う
+  cf(["deploy", "--prebuilt", ...(options.dryRun ? ["--dry-run"] : [])], { inherit: true });
 }
 
-function wrangler(args: string[], options: { inherit?: boolean } = {}): string {
-  const result = spawnSync("npx", ["wrangler", ...args], {
+function cf(args: string[], options: { inherit?: boolean } = {}): string {
+  const result = spawnSync("npx", ["cf", ...args], {
     encoding: "utf8",
     stdio: options.inherit ? "inherit" : "pipe",
     shell: process.platform === "win32",
   });
   if (result.status !== 0) {
-    throw new Error(`wrangler ${args.join(" ")} が失敗しました\n${result.stderr ?? ""}`);
+    throw new Error(`cf ${args.join(" ")} が失敗しました\n${result.stderr ?? ""}`);
   }
   return result.stdout ?? "";
 }

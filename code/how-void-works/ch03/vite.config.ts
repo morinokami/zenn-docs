@@ -28,13 +28,15 @@ export default defineConfig({
     cloudflare({
       // Worker を動かす Vite 環境の名前
       viteEnvironment: { name: "worker" },
-      // 本来 wrangler.jsonc に記述する Worker の設定を、ここで直接指定できる
-      config: {
-        name: "workers-basics",
-        main: "./src/worker.ts",
-        compatibility_date: "2026-10-01",
-        kv_namespaces: [{ binding: "KV", id: "local" }],
-      },
+      // 本来 cloudflare.config.ts に記述する Worker の設定を、ここで直接指定できる
+      config: () => ({
+        worker: {
+          name: "workers-basics",
+          entrypoint: "./src/worker.ts",
+          compatibilityDate: "2026-10-01",
+          env: { KV: { type: "kv", id: "local" } },
+        },
+      }),
     }),
   ],
 });

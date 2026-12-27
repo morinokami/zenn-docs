@@ -198,8 +198,8 @@ flowchart LR
 | パッケージ | バージョン |
 | --- | --- |
 | vite | 8.4 |
-| @cloudflare/vite-plugin | 1.72 |
-| wrangler | 4.177 |
+| @cloudflare/vite-plugin | 2.2 |
+| cf | 1.4 |
 | hono | 5.0 |
 | react / react-dom | 19.3 |
 | @vitejs/plugin-react | 6.4 |
